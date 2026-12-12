@@ -246,7 +246,6 @@ details.acc>.box{padding-top:0}
 <section class="page" id="pg-edit" data-page="edit">
 <div class="wrap" style="padding-bottom:0"><div class="ptitle" style="margin:0">
   <input id="pname" class="nameIn" value="My pattern" aria-label="Pattern name">
-  <a class="btn pri linkbtn" href="#stitch" id="openV" style="background:var(--acc);border-color:var(--acc);color:var(--accink)">Stitch view</a>
 </div></div>
 <main>
 <section class="panel" aria-label="Pattern">
@@ -384,7 +383,6 @@ details.acc>.box{padding-top:0}
 </div></div>
 <div class="vpage" id="vpage" hidden>
   <div class="vtop">
-    <button class="btn" id="vBack" aria-label="Back to editing">← Edit</button>
     <b class="vname" id="vName"></b>
     <div class="seg" role="group" aria-label="View"><button data-vmode="chart" aria-pressed="true">Pixels</button><button data-vmode="stitch" aria-pressed="false">Stitches</button></div>
     <button class="btn" id="vSym" aria-pressed="true">Symbols</button>
@@ -673,7 +671,7 @@ function vUI(){document.querySelectorAll('[data-vmode]').forEach(b=>b.setAttribu
 function openViewer(){if(S.viewer||!S.res)return;if(S.edit)setEdit(false);if(S.colEdit)setColEdit(false);S.viewer=true;S.saved={mode:S.mode,syms:S.syms};S.mode=V.mode;S.syms=V.syms;$('vName').textContent=opt.name||'Pattern';$('vcanvas').appendChild(vwrap);$('vpage').hidden=false;document.body.style.overflow='hidden';S.sel=-1;vUI();renderChips();vInfoText();requestAnimationFrame(()=>{fit();if(S.syms&&S.cs<10){S.cs=10;draw()}})}
 function closeViewer(){if(!S.viewer)return;S.viewer=false;V.mode=S.mode;V.syms=S.syms;store.set('vmode',V.mode);store.set('vsyms',V.syms);S.mode=S.saved.mode;S.syms=S.saved.syms;vHome.insertBefore(vwrap,vNext);$('vpage').hidden=true;document.body.style.overflow='';document.querySelectorAll('.seg button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===S.mode));symUI();S.sel=-1;renderKey();requestAnimationFrame(fit)}
 
-$('vBack').addEventListener('click',()=>{location.hash='edit'});
+
 window.addEventListener('hashchange',route);
 document.querySelectorAll('[data-vmode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.vmode;vUI();draw()}));
 $('vSym').addEventListener('click',()=>{S.syms=!S.syms;vUI();if(S.syms&&S.cs<10)S.cs=10;draw()});
