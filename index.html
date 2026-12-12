@@ -115,7 +115,7 @@ tr.skip td{opacity:.55}
 .acts button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td.n{text-align:start}.acts{justify-content:start}}
 
-.vpage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.vpage{position:fixed;left:0;right:0;top:var(--vtop,0px);bottom:var(--vbot,0px);z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .vtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}
 .vname{flex:1 1 120px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vzoom{display:flex;gap:6px}.vzoom .btn{padding:0 14px}
@@ -207,6 +207,8 @@ details.acc>.box{padding-top:0}
  .stack td:empty{display:block}
  .tools{display:flex;width:100%}.tools button{flex:1;padding:0 6px;font-size:14px}
 }
+/* keep the page tabs visible in Stitch view */
+@media(max-width:760px){.tabs{z-index:25}.vpage{padding-bottom:0}}
 /* threads page */
 .tlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
 @media(max-width:900px){.tlay{grid-template-columns:minmax(0,1fr)}}
@@ -717,6 +719,8 @@ function route(){const h=(location.hash||'').slice(1),pg=PAGES.includes(h)?h:'ed
  if(pg==='patterns')listPatterns();
  if(pg==='edit'&&h!=='stitch'&&S.needFit)requestAnimationFrame(fit);
  if(h!=='stitch')window.scrollTo(0,0)}
+const shellSize=()=>{const ph=matchMedia('(max-width:760px)').matches,r=document.documentElement.style;r.setProperty('--vtop',ph?'0px':document.querySelector('.top').offsetHeight+'px');r.setProperty('--vbot',ph?document.querySelector('.tabs').offsetHeight+'px':'0px')};
+shellSize();addEventListener('resize',()=>{shellSize();if(S.viewer)requestAnimationFrame(rulersSoon)});
 $('shopB2').addEventListener('click',()=>$('shopB').click());
 $('snapSide').addEventListener('click',()=>{let d=null;try{d=detectStitches()}catch(_){}if(d&&d.cols>=4&&d.rows>=4&&d.conf>3){applySnap(d);$('view').scrollIntoView({block:'center',behavior:'smooth'})}else $('cellInfo').textContent='Couldn’t find a regular stitch grid in this picture.'});
 if(matchMedia('(max-width:760px)').matches)document.querySelectorAll('details.acc').forEach(d=>d.open=false);
