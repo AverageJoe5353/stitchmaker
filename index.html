@@ -52,7 +52,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{min-height:40px;padding:0 12px;border:0;background:transparent;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#symT[aria-pressed=true],#editB[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#symT[aria-pressed=true],#editB[aria-pressed=true],#colB[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .zoom{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
 .zoom .btn{padding:0 14px;font-size:18px}.zoom #fit{font-size:16px}
 .view{max-height:min(68vh,680px);min-height:160px;overflow:auto;background:var(--aida);position:relative;touch-action:pan-x pan-y;overscroll-behavior:contain}
@@ -71,6 +71,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
 .ehint{font-size:14px}
 .snapbar{padding:10px 12px;border-bottom:1px solid var(--line);background:light-dark(#f3e7d3,#3a2e22);display:grid;gap:8px;font-size:14px}
 .nudge{display:inline-flex;gap:4px}.nudge .btn{padding:0;width:44px}
+.view.coloring{cursor:pointer}
+.cbar{background:light-dark(#e6f0e6,#26382b);grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .view.editing{overflow:hidden;touch-action:none;cursor:grab}
 #cellInfo{padding:0 14px 10px;font-size:14px;min-height:1.5em}
 .sample{font-size:13px;color:var(--mute);padding:0 14px 10px}
@@ -85,6 +87,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
     <button class="btn" id="symT" aria-pressed="true">Symbols on</button>
     <div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="fit">Fit</button></div>
     <button class="btn" id="editB" aria-pressed="false">Edit picture</button>
+    <button class="btn" id="colB" aria-pressed="false">Edit colours</button>
     <label class="btn pri" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
   </div>
   <div class="ebar" id="ebar" hidden>
@@ -103,6 +106,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
       <button class="btn pri" id="eDone">Done</button>
     </div>
   </div>
+  <div class="snapbar cbar" id="cbar" hidden><span>Tap any square to change its thread or leave it empty.</span><div class="btns"><button class="btn pri" id="cDone">Done</button></div></div>
   <div class="snapbar" id="snapbar" hidden><span id="snapMsg"></span><div class="btns"><button class="btn pri" id="snapYes">Match its stitches</button><button class="btn" id="snapNo">No thanks</button></div></div>
   <div class="vwrap"><div class="view" id="view"><canvas id="cv"></canvas><div class="drop">Drop picture here</div></div><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><div class="rc" aria-hidden="true"></div></div>
   <div class="gctl">
@@ -111,7 +115,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
     <div class="f"><span>Most colours</span><div class="row"><input id="k" type="range" min="2" max="60" value="16" aria-label="Most colours"><input id="kn" class="num" type="number" min="2" max="60" value="16" aria-label="Most colours"></div></div>
   </div>
   <div class="stats" id="stats"></div>
-  <div id="cellInfo" class="mute">Tap a square to see its thread. Long-press a square to change it. Pinch to zoom.</div>
+  <div id="cellInfo" class="mute">Tap a square to see its thread. Pinch to zoom.</div>
   <div class="sample" id="sampleNote">Showing a sample picture. Upload your own to make a real pattern.</div>
 </section>
 
@@ -408,7 +412,7 @@ view.addEventListener('touchend',e=>{if(pin&&e.touches.length<2){const m=pin.m;p
 ['gesturestart','gesturechange'].forEach(ev=>view.addEventListener(ev,e=>e.preventDefault()));
 let wt;view.addEventListener('wheel',e=>{if(S.edit&&S.res){editWheel(e);return}if(!e.ctrlKey||!S.res)return;e.preventDefault();const r=view.getBoundingClientRect(),ax=e.clientX-r.left,ay=e.clientY-r.top;if(S.pending==null)startZ();stepZ((S.pending??S.cs)*Math.exp(-e.deltaY*.01),ax,ay);clearTimeout(wt);wt=setTimeout(()=>endZ(ax,ay),150)},{passive:false});
 const btnZ=f=>{if(!S.res)return;startZ();const ax=view.clientWidth/2,ay=view.clientHeight/2;stepZ(S.cs*f,ax,ay);endZ(ax,ay)};$('zIn').addEventListener('click',()=>btnZ(1.4));$('zOut').addEventListener('click',()=>btnZ(1/1.4));
-$('cv').addEventListener('click',e=>{if(S.edit||!S.res||Date.now()<(S.noTap||0)+400)return;const r=$('cv').getBoundingClientRect();const x=Math.floor((e.clientX-r.left-S.m)/S.cs),y=Math.floor((e.clientY-r.top-S.m)/S.cs);if(x<0||y<0||x>=S.res.W||y>=S.res.H)return;S.cell=[x,y];rulersSoon();const v=S.res.grid[y*S.res.W+x];const info=$('cellInfo');if(v<0){info.textContent=`Column ${x+1}, row ${y+1}: not stitched.`;return}const o=S.res.th[v];info.textContent=`Column ${x+1}, row ${y+1}: ${o.sym}  DMC ${o.t.code} ${o.t.name}`;S.sel=S.sel===v?-1:v;draw();renderKey()});
+$('cv').addEventListener('click',e=>{if(S.edit||!S.res||Date.now()<(S.noTap||0)+400)return;if(S.colEdit){openStitch(e.clientX,e.clientY);return}const r=$('cv').getBoundingClientRect();const x=Math.floor((e.clientX-r.left-S.m)/S.cs),y=Math.floor((e.clientY-r.top-S.m)/S.cs);if(x<0||y<0||x>=S.res.W||y>=S.res.H)return;S.cell=[x,y];rulersSoon();const v=S.res.grid[y*S.res.W+x];const info=$('cellInfo');if(v<0){info.textContent=`Column ${x+1}, row ${y+1}: not stitched.`;return}const o=S.res.th[v];info.textContent=`Column ${x+1}, row ${y+1}: ${o.sym}  DMC ${o.t.code} ${o.t.name}`;S.sel=S.sel===v?-1:v;draw();renderKey()});
 $('key').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.swap){openSwap(b.dataset.swap)}else if(b.dataset.skip){b.dataset.skip.split(',').forEach(c=>S.ov[c]='skip');store.set('ov',S.ov);applySwaps()}else if(b.dataset.unskip){delete S.ov[b.dataset.unskip];store.set('ov',S.ov);applySwaps()}return}const tr=e.target.closest('tr[data-r]');if(!tr)return;const r=+tr.dataset.r;S.sel=S.sel===r?-1:r;draw();renderKey()});
 $('swapQ').addEventListener('input',listSwap);
 $('swapL').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;const to=b.dataset.to;const cur=S.res.th.find(o=>o.from.includes(swapCode));(cur?cur.from:[swapCode]).forEach(c=>S.ov[c]=to);store.set('ov',S.ov);$('swapM').classList.remove('on');applySwaps()});
@@ -422,7 +426,7 @@ $('pdf').addEventListener('click',()=>{if(S.res&&DL)makePDF()});
 // ---- edit picture mode ----
 const toSt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-S.m)/S.cs,(e.clientY-r.top-S.m)/S.cs]};
 const rebuild=()=>{S.drag=false;generate(S.keep)};
-function setEdit(on){S.edit=on;S.drag=false;$('ebar').hidden=!on;view.classList.toggle('editing',on);$('editB').setAttribute('aria-pressed',on);$('editB').textContent=on?'Editing…':'Edit picture';S.sel=-1;if(on)view.scrollTo(0,0);S.fitFor=S.res?S.res.W+'x'+S.res.H:'';fit()}
+function setEdit(on){if(on&&S.colEdit)setColEdit(false);S.edit=on;S.drag=false;$('ebar').hidden=!on;view.classList.toggle('editing',on);$('editB').setAttribute('aria-pressed',on);$('editB').textContent=on?'Editing…':'Edit picture';S.sel=-1;if(on)view.scrollTo(0,0);S.fitFor=S.res?S.res.W+'x'+S.res.H:'';fit()}
 $('editB').addEventListener('click',()=>setEdit(!S.edit));$('eDone').addEventListener('click',()=>setEdit(false));
 const ptrs=new Map();let g0=null;
 const startG=()=>{const{W,H}=S.res;g0={T:{...curT(W,H)},p:[...ptrs.values()].map(p=>[...p])}};
@@ -494,14 +498,10 @@ function setStitch(i,code){if(code===undefined||code==='orig')S.edits.delete(i);
 $('stL').addEventListener('click',e=>{if(lpGuard())return;const b=e.target.closest('button[data-code]');if(!b||!S.pick)return;const{i,x,y}=S.pick,prev=S.edits.get(i);setStitch(i,b.dataset.code);S.last={i,prev};$('stM').classList.remove('on');applySwaps();S.cell=[x,y];rulersSoon();
  const v=S.res.grid[i],o=v>=0?S.res.th[v]:null;$('cellInfo').innerHTML=`Column ${x+1}, row ${y+1} is now ${o?'DMC '+esc(o.t.code)+' '+esc(o.t.name):'not stitched'}.<button id="undoSt">Undo</button>`});
 $('cellInfo').addEventListener('click',e=>{if(e.target.id!=='undoSt'||!S.last)return;setStitch(S.last.i,S.last.prev);S.last=null;applySwaps();$('cellInfo').textContent='Change undone.'});
-let lp=null;const lpStop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
-view.addEventListener('pointerdown',e=>{if(S.edit||!S.res)return;lpStop();if(e.pointerType==='mouse'&&e.button!==0)return;const x=e.clientX,y=e.clientY;lp={x,y,id:e.pointerId,t:setTimeout(()=>{lp=null;S.lpHeld=true;S.noTap=Date.now()+600;if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}openStitch(x,y)},500)}});
-view.addEventListener('pointermove',e=>{if(lp&&lp.id===e.pointerId&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>8)lpStop()});
-['pointerup','pointercancel','pointerleave'].forEach(ev=>view.addEventListener(ev,lpStop));
-['pointerup','touchend','mouseup'].forEach(ev=>document.addEventListener(ev,()=>{if(S.lpHeld){S.lpHeld=false;S.noTap=Date.now()+350}},true));
-const lpGuard=()=>S.lpHeld||Date.now()<(S.noTap||0);
-view.addEventListener('touchstart',e=>{if(e.touches.length>1)lpStop()},{passive:true});
-cv.addEventListener('contextmenu',e=>{if(S.edit||!S.res)return;e.preventDefault();lpStop();openStitch(e.clientX,e.clientY)});
+// ---- edit colours mode: tap a square to change its thread ----
+const lpGuard=()=>false;
+function setColEdit(on){S.colEdit=on;if(on&&S.edit)setEdit(false);$('cbar').hidden=!on;$('colB').setAttribute('aria-pressed',on);$('colB').textContent=on?'Editing colours…':'Edit colours';view.classList.toggle('coloring',on);$('cellInfo').textContent=on?'Tap a square to change its thread.':'Tap a square to see its thread. Pinch to zoom.'}
+$('colB').addEventListener('click',()=>setColEdit(!S.colEdit));$('cDone').addEventListener('click',()=>setColEdit(false));
 
 // ---- saving and opening patterns ----
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
