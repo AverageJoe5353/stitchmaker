@@ -570,7 +570,7 @@ $('pname').addEventListener('input',e=>{opt.name=e.target.value;store.set('name'
 $('src').addEventListener('change',e=>{opt.src=e.target.value;store.set('src',opt.src);buildPal();regen()});
 
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const l=parseCSV(t);if(!l.length){$('srcMsg').textContent='No threads found in that file. Each line needs a code and a colour.';return}S.custom=l;store.set('custom',l);buildPal();regen()})});
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.syms&&S.cs<10){S.cs=10}draw()}));
+document.querySelectorAll('.seg button[data-mode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;document.querySelectorAll('.seg button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.syms&&S.cs<10){S.cs=10}draw()}));
 const symT=$('symT');const symUI=()=>{symT.setAttribute('aria-pressed',S.syms);symT.textContent=S.syms?'Symbols on':'Symbols off'};symUI();symT.addEventListener('click',()=>{S.syms=!S.syms;store.set('syms',S.syms);symUI();if(S.syms&&S.cs<10){S.cs=10}draw()});
 $('fit').addEventListener('click',fit);
 $('view').addEventListener('scroll',rulersSoon,{passive:true});const rro=new ResizeObserver(rulersSoon);rro.observe($('view'));
