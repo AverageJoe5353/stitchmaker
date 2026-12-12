@@ -69,6 +69,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
 @media(max-width:700px){.gctl{grid-template-columns:minmax(0,1fr)}}
 .ebar{padding:10px;border-bottom:1px solid var(--line);background:light-dark(#e6f0e6,#26382b);display:grid;gap:8px}
 .ehint{font-size:14px}
+.snapbar{padding:10px 12px;border-bottom:1px solid var(--line);background:light-dark(#f3e7d3,#3a2e22);display:grid;gap:8px;font-size:14px}
 .nudge{display:inline-flex;gap:4px}.nudge .btn{padding:0;width:44px}
 .view.editing{overflow:hidden;touch-action:none;cursor:grab}
 #cellInfo{padding:0 14px 10px;font-size:14px;min-height:1.5em}
@@ -87,13 +88,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
     <label class="btn pri" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
   </div>
   <div class="ebar" id="ebar" hidden>
-    <span class="ehint">Drag to move the picture. Pinch (or scroll) to resize. The pattern updates when you let go.</span>
+    <span class="ehint" id="eHint">Drag to move the picture. Pinch (or scroll) to resize. The pattern updates when you let go.</span>
     <div class="btns">
       <button class="btn" id="eRot">↻ Rotate</button>
       <button class="btn" id="eFlip">⇋ Flip</button>
       <button class="btn" id="eFit">Fit picture</button>
       <button class="btn" id="eFill">Fill grid</button>
       <button class="btn" id="eReset">Reset</button>
+      <button class="btn" id="eSnap">Match stitches in picture</button>
       <span class="nudge" role="group" aria-label="Move one stitch"><button class="btn" data-n="-1,0" aria-label="Move left">←</button><button class="btn" data-n="0,-1" aria-label="Move up">↑</button><button class="btn" data-n="0,1" aria-label="Move down">↓</button><button class="btn" data-n="1,0" aria-label="Move right">→</button></span>
     </div>
     <div class="btns" style="align-items:center;justify-content:space-between">
@@ -101,6 +103,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
       <button class="btn pri" id="eDone">Done</button>
     </div>
   </div>
+  <div class="snapbar" id="snapbar" hidden><span id="snapMsg"></span><div class="btns"><button class="btn pri" id="snapYes">Match its stitches</button><button class="btn" id="snapNo">No thanks</button></div></div>
   <div class="vwrap"><div class="view" id="view"><canvas id="cv"></canvas><div class="drop">Drop picture here</div></div><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><div class="rc" aria-hidden="true"></div></div>
   <div class="gctl">
     <div class="f"><span>Width</span><div class="row"><input id="w" type="range" min="20" max="250" value="80" aria-label="Width in stitches"><input id="wn" class="num" type="number" min="10" max="300" value="80" aria-label="Width in stitches"></div></div>
@@ -270,12 +273,12 @@ function nearest(L,list){let bi=0,bd=1e9;for(let i=0;i<list.length;i++){const d=
 // ---- picture placement: T = {cx,cy} centre as fraction of grid, sw = picture width as fraction of grid width ----
 const srcDims=()=>{const s=S.img;return[s.naturalWidth||s.width,s.naturalHeight||s.height]};
 const rotDims=()=>{const[w,h]=srcDims();return S.rot%180?[h,w]:[w,h]};
-function gridSize(){const W=Math.max(5,Math.min(300,opt.w|0));const[rw,rh]=rotDims();const H=opt.autoH?Math.max(1,Math.round(W*rh/rw)):Math.max(5,Math.min(300,opt.h|0));return[W,H]}
+function gridSize(){if(S.snap)return[S.snap.cols,S.snap.rows];const W=Math.max(5,Math.min(300,opt.w|0));const[rw,rh]=rotDims();const H=opt.autoH?Math.max(1,Math.round(W*rh/rw)):Math.max(5,Math.min(300,opt.h|0));return[W,H]}
 function fitT(W,H,cover){const[iw]=srcDims();const[rw,rh]=rotDims();const sc=(cover?Math.max:Math.min)(W/rw,H/rh);return{cx:.5,cy:.5,sw:iw*sc/W}}
 const curT=(W,H)=>S.T||fitT(W,H,false);
 function paint(c,P,ox,oy,W,H){const[iw,ih]=srcDims();const T=curT(W,H);c.save();c.translate(ox+T.cx*W*P,oy+T.cy*H*P);if(S.flip)c.scale(-1,1);c.rotate(S.rot*Math.PI/180);const w=T.sw*W*P,h=w*ih/iw;c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(S.img,-w/2,-h/2,w,h);c.restore()}
-function generate(keep){const[W,H]=gridSize();const F=4,c=document.createElement('canvas');c.width=W*F;c.height=H*F;const x=c.getContext('2d',{willReadFrequently:true});paint(x,F,0,0,W,H);const px=x.getImageData(0,0,W*F,H*F).data;const n=W*H,L=new Float32Array(n*3),empty=new Uint8Array(n);
- for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){let r=0,g=0,b=0,a=0;for(let yy=0;yy<F;yy++)for(let xx=0;xx<F;xx++){const p=((cy*F+yy)*W*F+cx*F+xx)*4,al=px[p+3]/255;r+=lin(px[p])*al;g+=lin(px[p+1])*al;b+=lin(px[p+2])*al;a+=al}const i=cy*W+cx;if(a/(F*F)<.5){empty[i]=1;continue}const un=v=>{v/=a;return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)};const l=lab(un(r),un(g),un(b));L[i*3]=l[0];L[i*3+1]=l[1];L[i*3+2]=l[2]}
+function generate(keep){let W,H,n,L,empty;if(S.snap){({W,H,L,empty}=snapCells());n=W*H}else{[W,H]=gridSize();const F=4,c=document.createElement('canvas');c.width=W*F;c.height=H*F;const x=c.getContext('2d',{willReadFrequently:true});paint(x,F,0,0,W,H);const px=x.getImageData(0,0,W*F,H*F).data;n=W*H;L=new Float32Array(n*3);empty=new Uint8Array(n);
+ for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){let r=0,g=0,b=0,a=0;for(let yy=0;yy<F;yy++)for(let xx=0;xx<F;xx++){const p=((cy*F+yy)*W*F+cx*F+xx)*4,al=px[p+3]/255;r+=lin(px[p])*al;g+=lin(px[p+1])*al;b+=lin(px[p+2])*al;a+=al}const i=cy*W+cx;if(a/(F*F)<.5){empty[i]=1;continue}const un=v=>{v/=a;return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)};const l=lab(un(r),un(g),un(b));L[i*3]=l[0];L[i*3+1]=l[1];L[i*3+2]=l[2]}}
  const pts=[];for(let i=0;i<n;i++)if(!empty[i])pts.push(i);
  if(!pts.length){S.base={W,H,grid:new Int16Array(n).fill(-1),ch:[]};applySwaps();return}
  let ch;if(keep&&S.base&&S.base.ch.length){ch=S.base.ch}else{
@@ -284,8 +287,8 @@ function generate(keep){const[W,H]=gridSize();const F=4,c=document.createElement
  const asg=new Int32Array(pts.length);for(let it=0;it<10;it++){const acc=cen.map(()=>[0,0,0,0]);for(let q=0;q<pts.length;q++){const i=pts[q];let bj=0,bd=1e9;for(let j=0;j<k;j++){const C=cen[j],d=(L[i*3]-C[0])**2+(L[i*3+1]-C[1])**2+(L[i*3+2]-C[2])**2;if(d<bd){bd=d;bj=j}}asg[q]=bj;const A=acc[bj];A[0]+=L[i*3];A[1]+=L[i*3+1];A[2]+=L[i*3+2];A[3]++}acc.forEach((A,j)=>{if(A[3])cen[j]=[A[0]/A[3],A[1]/A[3],A[2]/A[3]]})}
  const chosen=PAL.length<=(opt.k|0)?PAL.map((_,i)=>i):[...new Set(cen.map(C=>nearest(C,PAL)))];ch=chosen.map(i=>PAL[i])}
  const grid=new Int16Array(n).fill(-1);const E=Float32Array.from(L);
- for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0;if(empty[i])continue;const v=[E[i*3],E[i*3+1],E[i*3+2]];const j=nearest(v,ch);grid[i]=j;if(opt.dither){const t=ch[j].lab,er=[v[0]-t[0],v[1]-t[1],v[2]-t[2]];const sp=(dx,dy,w)=>{const xx=x0+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H)return;const q=yy*W+xx;if(empty[q])return;for(let c3=0;c3<3;c3++)E[q*3+c3]+=er[c3]*w*.75};sp(1,0,7/16);sp(-1,1,3/16);sp(0,1,5/16);sp(1,1,1/16)}}
- if(opt.clean){const g2=Int16Array.from(grid);for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0,v=grid[i];if(v<0)continue;let same=false;const cnt={};for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const xx=x0+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const u=grid[yy*W+xx];if(u===v&&(dx===0||dy===0))same=true;if(u>=0)cnt[u]=(cnt[u]||0)+1}if(!same){let best=v,bc=0;for(const u in cnt)if(cnt[u]>bc){bc=cnt[u];best=+u}if(bc>=3)g2[i]=best}}grid.set(g2)}
+ for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0;if(empty[i])continue;const v=[E[i*3],E[i*3+1],E[i*3+2]];const j=nearest(v,ch);grid[i]=j;if(opt.dither&&!S.snap){const t=ch[j].lab,er=[v[0]-t[0],v[1]-t[1],v[2]-t[2]];const sp=(dx,dy,w)=>{const xx=x0+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H)return;const q=yy*W+xx;if(empty[q])return;for(let c3=0;c3<3;c3++)E[q*3+c3]+=er[c3]*w*.75};sp(1,0,7/16);sp(-1,1,3/16);sp(0,1,5/16);sp(1,1,1/16)}}
+ if(opt.clean&&!S.snap){const g2=Int16Array.from(grid);for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0,v=grid[i];if(v<0)continue;let same=false;const cnt={};for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const xx=x0+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const u=grid[yy*W+xx];if(u===v&&(dx===0||dy===0))same=true;if(u>=0)cnt[u]=(cnt[u]||0)+1}if(!same){let best=v,bc=0;for(const u in cnt)if(cnt[u]>bc){bc=cnt[u];best=+u}if(bc>=3)g2[i]=best}}grid.set(g2)}
  S.base={W,H,grid,ch};applySwaps();if(S.edit&&S.fitFor!==W+'x'+H){S.fitFor=W+'x'+H;fit()}}
 
 function applySwaps(){const{W,H,grid,ch}=S.base;const th=[],idx=new Map();const g=new Int16Array(grid.length).fill(-1);const skip=new Set();
@@ -339,7 +342,7 @@ function skeins(n){const cell=25.4/opt.ct*(opt.ct===28?2:1);const per=(2*Math.SQ
 function renderKey(){const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
  const sk=skipped.map(o=>`<tr class="skip"><td></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}</td><td>${esc(o.t.name)} <small class="mute">(not stitched)</small></td><td class="n">${o.n.toLocaleString()}</td><td class="n">0</td><td><div class="acts"><button data-unskip="${esc(o.t.code)}">Stitch it</button></div></td></tr>`);
  $('key').innerHTML=rows.join('')+sk.join('');$('resetSw').hidden=!Object.keys(S.ov).length}
-function renderStats(){const{W,H,th}=S.res;const k=opt.ct===28?14:opt.ct;const n=th.reduce((s,o)=>s+o.n,0);const win=(W/k),hin=(H/k);$('stats').innerHTML=`<span><b>${W} × ${H}</b> stitches</span><span><b>${win.toFixed(1)} × ${hin.toFixed(1)} in</b> (${(win*2.54).toFixed(1)} × ${(hin*2.54).toFixed(1)} cm) on ${opt.ct===28?'28 over 2':opt.ct+' count'}</span><span><b>${th.length}</b> colours</span><span><b>${n.toLocaleString()}</b> stitches</span>`;if(document.activeElement!==$('hn'))$('hn').value=H}
+function renderStats(){const{W,H,th}=S.res;const k=opt.ct===28?14:opt.ct;const n=th.reduce((s,o)=>s+o.n,0);const win=(W/k),hin=(H/k);$('stats').innerHTML=`<span><b>${W} × ${H}</b> stitches</span><span><b>${win.toFixed(1)} × ${hin.toFixed(1)} in</b> (${(win*2.54).toFixed(1)} × ${(hin*2.54).toFixed(1)} cm) on ${opt.ct===28?'28 over 2':opt.ct+' count'}</span><span><b>${th.length}</b> colours</span><span><b>${n.toLocaleString()}</b> stitches</span>`;if(document.activeElement!==$('hn'))$('hn').value=H;if(document.activeElement!==$('wn'))$('w').value=$('wn').value=W}
 
 // ---- swap dialog ----
 let swapCode=null;function openSwap(code){swapCode=code;const t=PAL.find(p=>p.code===code)||DMC.find(p=>p.code===code);$('swapT').textContent=`Swap ${code} ${t?t.name:''}`;$('swapQ').value='';listSwap();$('swapM').classList.add('on');$('swapQ').focus()}
@@ -365,8 +368,8 @@ async function makePDF(){const b=$('pdf');b.disabled=true;b.textContent='Buildin
 
 // ---- wiring ----
 let tm;const regen=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.img){generate()}},120)};
-function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(S.edit)setEdit(false);S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
-document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>loadFile(e.target.files[0])));
+function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(S.edit)setEdit(false);S.snap=null;S.snapSug=null;S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit();suggestSnap()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
+document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadFile(f)}));
 const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
 pair('w','wn','w',10,300);pair('k','kn','k',2,60);
@@ -418,20 +421,56 @@ view.addEventListener('pointerdown',e=>{if(!S.edit||!S.res)return;e.preventDefau
 view.addEventListener('pointermove',e=>{if(!S.edit||!ptrs.has(e.pointerId)||!g0)return;ptrs.set(e.pointerId,toSt(e));const{W,H}=S.res,p=[...ptrs.values()],q=g0.p,T0=g0.T;let cx=T0.cx*W,cy=T0.cy*H,sw=T0.sw*W;
  if(p.length===1&&q.length===1){cx+=p[0][0]-q[0][0];cy+=p[0][1]-q[0][1]}
  else if(p.length>=2&&q.length>=2){const m0=[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2],m1=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2],d0=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]),d1=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]),f=d0>0?d1/d0:1;cx=m1[0]+(cx-m0[0])*f;cy=m1[1]+(cy-m0[1])*f;sw*=f}
- S.T={cx:cx/W,cy:cy/H,sw:Math.max(.02,sw/W)};S.drag=true;draw()});
+ unsnap();S.T={cx:cx/W,cy:cy/H,sw:Math.max(.02,sw/W)};S.drag=true;draw()});
 const endP=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size){startG()}else{g0=null;if(S.drag)rebuild()}};
 view.addEventListener('pointerup',endP);view.addEventListener('pointercancel',endP);
-let ewt;function editWheel(e){e.preventDefault();const p=toSt(e),{W,H}=S.res,T=curT(W,H),f=Math.exp(-e.deltaY*.002);let cx=T.cx*W,cy=T.cy*H;cx=p[0]+(cx-p[0])*f;cy=p[1]+(cy-p[1])*f;S.T={cx:cx/W,cy:cy/H,sw:Math.max(.02,T.sw*f)};S.drag=true;draw();clearTimeout(ewt);ewt=setTimeout(rebuild,200)}
-$('eRot').addEventListener('click',()=>{S.rot=(S.rot+90)%360;S.T=null;generate(S.keep);fit()});
-$('eReset').addEventListener('click',()=>{const r=S.rot;S.T=null;S.rot=0;S.flip=false;generate(S.keep);if(r)fit()});
-$('eFlip').addEventListener('click',()=>{S.flip=!S.flip;generate(S.keep)});
-$('eFit').addEventListener('click',()=>{S.T=null;generate(S.keep)});
-$('eFill').addEventListener('click',()=>{const[W,H]=gridSize();S.T=fitT(W,H,true);generate(S.keep)});
-$('ebar').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||!S.res)return;const[dx,dy]=b.dataset.n.split(',').map(Number),{W,H}=S.res,T=curT(W,H);S.T={...T,cx:T.cx+dx/W,cy:T.cy+dy/H};generate(S.keep)});
+let ewt;function editWheel(e){e.preventDefault();const p=toSt(e),{W,H}=S.res,T=curT(W,H),f=Math.exp(-e.deltaY*.002);let cx=T.cx*W,cy=T.cy*H;cx=p[0]+(cx-p[0])*f;cy=p[1]+(cy-p[1])*f;unsnap();S.T={cx:cx/W,cy:cy/H,sw:Math.max(.02,T.sw*f)};S.drag=true;draw();clearTimeout(ewt);ewt=setTimeout(rebuild,200)}
+$('eRot').addEventListener('click',()=>{unsnap();S.rot=(S.rot+90)%360;S.T=null;generate(S.keep);fit()});
+$('eReset').addEventListener('click',()=>{unsnap();const r=S.rot;S.T=null;S.rot=0;S.flip=false;generate(S.keep);if(r)fit()});
+$('eFlip').addEventListener('click',()=>{unsnap();S.flip=!S.flip;generate(S.keep)});
+$('eFit').addEventListener('click',()=>{unsnap();S.T=null;generate(S.keep)});
+$('eFill').addEventListener('click',()=>{unsnap();const[W,H]=gridSize();S.T=fitT(W,H,true);generate(S.keep)});
+$('ebar').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||!S.res)return;unsnap();const[dx,dy]=b.dataset.n.split(',').map(Number),{W,H}=S.res,T=curT(W,H);S.T={...T,cx:T.cx+dx/W,cy:T.cy+dy/H};generate(S.keep)});
 $('eKeep').addEventListener('change',e=>{S.keep=e.target.checked});
 $('hn').value=opt.h;$('hAuto').checked=opt.autoH;
 $('hn').addEventListener('change',e=>{opt.h=Math.max(5,Math.min(300,+e.target.value||60));e.target.value=opt.h;opt.autoH=false;$('hAuto').checked=false;store.set('h',opt.h);store.set('autoH',false);regen()});
 $('hAuto').addEventListener('change',e=>{opt.autoH=e.target.checked;if(!opt.autoH&&S.res){opt.h=S.res.H;store.set('h',opt.h)}store.set('autoH',opt.autoH);regen()});
+
+// ---- matching the stitches in a picture of a stitched pattern ----
+// Finds the picture's stitch spacing from the repeating texture (FFT of each row/column), then the grid offset that makes
+// every square most uniform, and samples one colour per real stitch (median of points near its centre).
+function pixBuf(){if(S.pix&&S.pix.img===S.img)return S.pix;const[w0,h0]=srcDims(),k=Math.min(1,1600/Math.max(w0,h0)),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(S.img,0,0,w,h);return S.pix={img:S.img,w,h,d:x.getImageData(0,0,w,h).data}}
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<h;j++){const p=i+j,q=p+h,vr=re[q]*cr-im[q]*ci,vi=re[q]*ci+im[q]*cr;re[q]=re[p]-vr;im[q]=im[p]-vi;re[p]+=vr;im[p]+=vi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+function period(lines,n){let N=1;while(N<n)N<<=1;const P=new Float64Array(N>>1);for(const l of lines){const re=new Float64Array(N),im=new Float64Array(N);re.set(l);fft(re,im);for(let f=1;f<N>>1;f++)P[f]+=re[f]*re[f]+im[f]*im[f]}
+ const hi=Math.min(60,n/4),lo=2.5,f0=Math.max(1,Math.ceil(N/hi)),f1=Math.min((N>>1)-1,Math.floor(N/lo));if(f0>=f1)return null;let bf=f0,sum=0;for(let f=f0;f<=f1;f++){sum+=P[f];if(P[f]>P[bf])bf=f}const conf=P[bf]/(sum/(f1-f0+1));
+ const pw=p=>{const c=new Float64Array(n),sn=new Float64Array(n),w=2*Math.PI/p;for(let k=0;k<n;k++){c[k]=Math.cos(w*k);sn[k]=Math.sin(w*k)}let t=0;for(const l of lines){let a=0,b=0;for(let k=0;k<n;k++){a+=l[k]*c[k];b+=l[k]*sn[k]}t+=a*a+b*b}return t};
+ const pa=N/(bf+1),pb=N/Math.max(1,bf-1);let bp=N/bf,bv=-1;for(let i=0;i<=60;i++){const p=pa+(pb-pa)*i/60,v=pw(p);if(v>bv){bv=v;bp=p}}
+ if(bp*2<=hi&&pw(bp*2)>.35*bv)bp*=2;return{p:bp,conf}}
+function cellRange(p,o,n){const i0=o/p>=.6?-1:0,first=o+i0*p;let cnt=Math.floor((n-first)/p);if((n-first-cnt*p)/p>=.6)cnt++;return[i0,cnt]}
+const OFS=[-.22,0,.22];
+function sampleCell(B,x,y,p,q,out){const{w,h,d}=B;let k=0;for(const fy of OFS)for(const fx of OFS){const X=Math.min(w-1,Math.max(0,Math.round(x+fx*p))),Y=Math.min(h-1,Math.max(0,Math.round(y+fy*q))),i=(Y*w+X)*4;out[k]=d[i];out[9+k]=d[i+1];out[18+k]=d[i+2];out[27+k]=d[i+3];k++}}
+function detectStitches(){const B=pixBuf(),{w,h,d}=B;if(w<24||h<24)return null;const g=new Float32Array(w*h);for(let i=0;i<w*h;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+ const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=g[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+r}}const R=3,hp=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const x0=Math.max(0,x-R),x1=Math.min(w,x+R+1),y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);hp[y*w+x]=g[y*w+x]-(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0))}
+ const rows=[],cols=[];for(let y=0;y<h;y+=Math.max(1,Math.floor(h/150)))rows.push(hp.subarray(y*w,y*w+w));for(let x=0;x<w;x+=Math.max(1,Math.floor(w/150))){const c=new Float32Array(h);for(let y=0;y<h;y++)c[y]=hp[y*w+x];cols.push(c)}
+ const PX=period(rows,w),PY=period(cols,h);if(!PX||!PY)return null;const p=PX.p,q=PY.p;
+ // offset: the grid position where squares are most uniform
+ const buf=new Float32Array(36);let best=null;const steps=16;
+ for(let a=0;a<steps;a++)for(let b=0;b<steps;b++){const ox=p*a/steps,oy=q*b/steps,[i0,nc]=cellRange(p,ox,w),[j0,nr]=cellRange(q,oy,h);if(nc<2||nr<2)continue;const st=Math.max(1,Math.floor(Math.sqrt(nc*nr/2500)));let v=0,m=0;
+  for(let j=0;j<nr;j+=st)for(let i=0;i<nc;i+=st){sampleCell(B,ox+(i0+i+.5)*p,oy+(j0+j+.5)*q,p,q,buf);for(let c=0;c<3;c++){let s1=0,s2=0;for(let k=0;k<9;k++){const t=buf[c*9+k];s1+=t;s2+=t*t}v+=s2/9-(s1/9)**2}m++}
+  v/=m;if(!best||v<best.v)best={v,ox,oy,i0,nc,j0,nr}}
+ if(!best)return null;return{p:p/w,q:q/h,ox:best.ox/w,oy:best.oy/h,i0:best.i0,cols:best.nc,j0:best.j0,rows:best.nr,conf:Math.min(PX.conf,PY.conf)}}
+function snapCells(){const B=pixBuf(),sp=S.snap,p=sp.p*B.w,q=sp.q*B.h,ox=sp.ox*B.w,oy=sp.oy*B.h,W=sp.cols,H=sp.rows,n=W*H,L=new Float32Array(n*3),empty=new Uint8Array(n),buf=new Float32Array(36);const med=(o)=>{const a=Array.from(buf.subarray(o,o+9)).sort((x,y)=>x-y);return a[4]};
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){sampleCell(B,ox+(sp.i0+i+.5)*p,oy+(sp.j0+j+.5)*q,p,q,buf);const k=j*W+i;if(med(27)<128){empty[k]=1;continue}const l=lab(med(0),med(9),med(18));L[k*3]=l[0];L[k*3+1]=l[1];L[k*3+2]=l[2]}return{W,H,L,empty}}
+const looksStitched=d=>d&&d.conf>8&&d.cols>=8&&d.rows>=8;
+function snapUI(){const bar=$('snapbar'),m=$('snapMsg');if(S.snap){bar.hidden=false;m.textContent=`Matched to the picture’s own stitches: ${S.snap.cols} × ${S.snap.rows}. If threads look merged, raise Most colours.`;$('snapYes').hidden=true;$('snapNo').textContent='Undo';return}
+ if(S.snapSug){bar.hidden=false;m.textContent=`This looks like a picture of a stitched pattern (about ${S.snapSug.cols} × ${S.snapSug.rows} stitches). Match the grid to its stitches so small details stay sharp?`;$('snapYes').hidden=false;$('snapNo').textContent='No thanks';return}bar.hidden=true}
+function applySnap(d){S.snap=d;S.snapSug=null;S.T=null;S.rot=0;S.flip=false;if(S.edit)setEdit(false);generate();fit();snapUI()}
+function unsnap(){if(!S.snap)return;S.snap=null;snapUI()}
+function suggestSnap(){S.snapSug=null;snapUI();setTimeout(()=>{if(S.sample||S.snap)return;let d=null;try{d=detectStitches()}catch(_){}if(looksStitched(d)){S.snapSug=d;snapUI()}},30)}
+$('snapYes').addEventListener('click',()=>{if(S.snapSug)applySnap(S.snapSug)});
+$('snapNo').addEventListener('click',()=>{if(S.snap){S.snap=null;snapUI();generate();fit()}else{S.snapSug=null;snapUI()}});
+$('eSnap').addEventListener('click',()=>{let d=null;try{d=detectStitches()}catch(_){}if(d&&d.cols>=4&&d.rows>=4&&d.conf>3){applySnap(d)}else{$('eHint').textContent='Couldn’t find a regular stitch grid in this picture.'}});
+['w','wn','hn','hAuto'].forEach(id=>$(id).addEventListener('change',unsnap));$('w').addEventListener('input',unsnap);
 
 // ---- saving and opening patterns ----
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -440,10 +479,10 @@ function enc(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s
 function dec(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Int16Array(u.buffer)}
 const OPTK=['w','h','autoH','k','ct','st','clean','dither','src','mine','bw'];
 function thumb(){const{W,H}=S.res,cs=Math.max(1,Math.floor(112/Math.max(W,H)));const c=document.createElement('canvas');c.width=W*cs;c.height=H*cs;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const{grid,th}=S.res;for(let i=0;i<grid.length;i++){const v=grid[i];if(v<0)continue;x.fillStyle=th[v].t.hex;x.fillRect((i%W)*cs,Math.floor(i/W)*cs,cs,cs)}return c.toDataURL('image/png')}
-function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
+function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip,snap:S.snap||null},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
 function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('bw').checked=opt.bw;$('pname').value=opt.name}
 function restore(d){if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
- S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2])))};if(S.edit)setEdit(false);applySwaps();fit();view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
+ S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2])))};if(S.edit)setEdit(false);applySwaps();fit();view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
 // on-device list (IndexedDB)
 const DB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('stitchmaker',1);r.onupgradeneeded=()=>r.result.createObjectStore('patterns',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
  async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('patterns',mode),r=fn(t.objectStore('patterns'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
