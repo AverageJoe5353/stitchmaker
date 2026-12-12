@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StitchMaker</title>
+<meta name="claude:search" content="A cross stitch pattern maker that turns any picture into a stitch chart. Upload an image, choose the size and number of colours, and it matches every square to a DMC embroidery thread, then shows a symbol chart with a thread key and skein estimates. Like a pixel-art converter or pattern generator for needlework, with PDF and PNG export.">
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="StitchMaker"><meta name="theme-color" content="#f8f3ea">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, craft-room practical; a tool to keep open while stitching
+   IDEA: a printed chart booklet laid over white Aida cloth
+   PICTURE: the live pattern itself, stitched or charted, at the top
+   COLOUR & TYPE: linen ground, walnut-brown ink, forest-green accent; Figtree
+   LAYOUT: viewer + settings side by side, key below; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f8f3ea,#1b1612);--card:light-dark(#fffdf8,#251e18);--ink:light-dark(#3b2a1e,#efe6da);--mute:light-dark(#7a6656,#b8a693);--line:light-dark(#e3d7c4,#45392d);--acc:light-dark(#2f6b3f,#86c99a);--accink:light-dark(#fff,#13251a);--aida:light-dark(#f1e9da,#2b231c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.btn:disabled{opacity:.5;cursor:default}
+.mute{color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),repeating-linear-gradient(0deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),var(--aida)}
+header h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em}
+header h1 i{font-style:normal;color:var(--acc)}
+header p{margin:0 0 4px;color:var(--mute);max-width:52ch}
+</style>
+<header>
+  <h1>Stitch<i>Maker</i></h1>
+  <p>Turn any picture into a cross stitch chart, matched to DMC thread.</p>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:20px;padding:20px max(4vw,16px);max-width:1440px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:40px;padding:0 12px;border:0;background:transparent;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#symT[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.zoom{display:flex;align-items:center;gap:6px;margin-inline-start:auto}
+.zoom .btn{padding:0 14px;font-size:18px}.zoom #fit{font-size:16px}
+.view{max-height:min(68vh,680px);min-height:160px;overflow:auto;background:var(--aida);position:relative;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.view canvas{display:block}
+.vwrap{position:relative}
+.rul,.rc{position:absolute;top:0;left:0;pointer-events:none}
+.rc{width:28px;height:28px;background:var(--card);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.drop{position:absolute;inset:0;display:none;place-items:center;background:light-dark(#f8f3ead9,#1b1612d9);font-weight:800;font-size:22px;border:3px dashed var(--acc)}
+.view.over .drop{display:grid}
+.stats{padding:10px 14px;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.stats b{color:var(--ink);font-weight:600}
+#cellInfo{padding:0 14px 10px;font-size:14px;min-height:1.5em}
+.sample{font-size:13px;color:var(--mute);padding:0 14px 10px}
+</style>
+<main>
+<section class="panel" aria-label="Pattern">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View">
+      <button data-mode="stitch" aria-pressed="true">Stitches</button>
+      <button data-mode="chart" aria-pressed="false">Pixels</button>
+    </div>
+    <button class="btn" id="symT" aria-pressed="true">Symbols on</button>
+    <div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="fit">Fit</button></div>
+    <label class="btn pri" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
+  </div>
+  <div class="vwrap"><div class="view" id="view"><canvas id="cv"></canvas><div class="drop">Drop picture here</div></div><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><div class="rc" aria-hidden="true"></div></div>
+  <div class="stats" id="stats"></div>
+  <div id="cellInfo" class="mute">Tap a square to see its thread. Pinch to zoom.</div>
+  <div class="sample" id="sampleNote">Showing a sample picture. Upload your own to make a real pattern.</div>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+.box{padding:16px;display:grid;gap:14px}
+.box h2{font-size:18px}
+.f{display:grid;gap:4px}
+.f>span{font-size:14px;font-weight:600}
+.f small{color:var(--mute);font-size:13px}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=range]{flex:1}
+.num{width:76px;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+select,textarea,.txt{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.chk input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc)}
+.upload{position:relative;display:grid;place-items:center;min-height:56px;border:2px dashed var(--line);border-radius:12px;font-weight:600;text-align:center;padding:8px}
+.upload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#srcMsg{font-size:13px;color:var(--mute)}
+</style>
+<aside class="side">
+  <div class="panel box">
+    <label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
+    <label class="f"><span>Pattern name</span><input id="pname" class="txt" value="My pattern"></label>
+    <div class="f"><span>Width in stitches</span>
+      <div class="row"><input id="w" type="range" min="20" max="250" value="80"><input id="wn" class="num" type="number" min="10" max="300" value="80" aria-label="Width in stitches"></div>
+      <small id="hNote"></small></div>
+    <div class="f"><span>Most colours</span>
+      <div class="row"><input id="k" type="range" min="2" max="60" value="16"><input id="kn" class="num" type="number" min="2" max="60" value="16" aria-label="Most colours"></div></div>
+    <div class="two">
+      <label class="f"><span>Fabric</span><select id="ct"><option value="11">11 count</option><option value="14" selected>14 count</option><option value="16">16 count</option><option value="18">18 count</option><option value="22">22 count</option><option value="28">28 over 2</option></select></label>
+      <label class="f"><span>Strands</span><select id="st"><option>1</option><option selected>2</option><option>3</option></select></label>
+    </div>
+    <label class="chk"><input id="clean" type="checkbox" checked><span>Tidy stray single stitches</span></label>
+    <label class="chk"><input id="dither" type="checkbox"><span>Blend colours (dithering), better for photos, more confetti</span></label>
+  </div>
+
+  <div class="panel box">
+    <h2>Threads to use</h2>
+    <select id="src" aria-label="Thread source">
+      <option value="all">All DMC colours (489)</option>
+      <option value="mine">Only DMC threads I own</option>
+      <option value="custom">My own thread list (CSV)</option>
+    </select>
+    <label class="f" id="mineBox" hidden><span>Your DMC numbers</span><textarea id="mine" placeholder="310, 321, 666, 699, 703, 742, 797, 820, Blanc"></textarea><small>Separate with commas, spaces or new lines.</small></label>
+    <div class="f" id="csvBox" hidden><span>Import a thread list</span>
+      <label class="upload">Choose CSV file<input id="csv" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+      <small>One thread per line: code, name, hex colour (like <code>#C72B3B</code>) or R, G, B.</small></div>
+    <div id="srcMsg"></div>
+  </div>
+
+  <div class="panel box">
+    <h2>Save pattern</h2>
+    <div class="btns">
+      <button class="btn pri" id="pdf" hidden>Download PDF</button>
+      <button class="btn" id="png" hidden>Download PNG</button>
+      <button class="btn" id="show">Show chart image</button>
+    </div>
+    <label class="chk"><input id="bw" type="checkbox"><span>Black and white chart (saves ink)</span></label>
+    <small class="mute" id="saveNote">The PDF has a cover page with the key, then the chart split into printable pages.</small>
+  </div>
+</aside>
+</main>
+
+<style>
+.keyband{padding:0 max(4vw,16px) 40px;max-width:1440px;margin:0 auto}
+.keyhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:10px}
+.keyhead h2{font-size:clamp(24px,3vw,32px)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.sel td{background:light-dark(#e6f0e6,#26382b)}
+tr.skip td{opacity:.55}
+.sym{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:6px;font-size:18px;background:#fff;color:#111}
+.sw{display:inline-block;width:30px;height:30px;border-radius:50%;border:1px solid #0003;vertical-align:middle}
+.code{font-weight:800;white-space:nowrap}
+.acts{display:flex;gap:6px;justify-content:end}
+.acts button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td.n{text-align:start}.acts{justify-content:start}}
+</style>
+<section class="keyband" aria-label="Thread key">
+  <div class="keyhead"><h2>Thread key</h2><div class="btns"><button class="btn" id="resetSw" hidden>Undo all swaps</button></div></div>
+  <p class="mute" style="margin:0 0 10px;font-size:14px">Tap a row to highlight that thread on the chart. Swap a thread for another, or skip it to leave those squares unstitched (good for backgrounds).</p>
+  <table class="stack"><thead><tr><th>Symbol</th><th>Colour</th><th>Thread</th><th>Name</th><th class="n">Stitches</th><th class="n">Skeins (est.)</th><th></th></tr></thead><tbody id="key"></tbody></table>
+  <p class="mute" style="font-size:13px">Skeins estimated from an 8 m six-strand skein, full cross stitches only, with some allowance for waste. Screen colours of thread are approximate. Colour data: craft-color-codes by <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0).</p>
+</section>
+
+<style>
+.modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:10}
+.modal.on{display:grid}
+.mbox{background:var(--card);border-radius:16px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.mhead{padding:14px 16px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.mhead h3{flex:1;font-size:18px}
+.mbody{overflow:auto;padding:12px 16px}
+.tlist{display:grid;gap:6px}
+.tlist button{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:start}
+.tlist button small{margin-inline-start:auto;color:var(--mute)}
+#imgOut{max-width:100%;display:block;margin:0 auto;border:1px solid var(--line)}
+</style>
+<div class="modal" id="swapM" role="dialog" aria-modal="true" aria-labelledby="swapT"><div class="mbox">
+  <div class="mhead"><h3 id="swapT">Swap thread</h3><button class="btn" data-close>Close</button></div>
+  <div class="mbody"><input id="swapQ" class="txt" placeholder="Search number or name" aria-label="Search threads"><p class="mute" style="font-size:13px;margin:8px 0">Closest matches first.</p><div class="tlist" id="swapL"></div></div>
+</div></div>
+<div class="modal" id="imgM" role="dialog" aria-modal="true" aria-labelledby="imgT"><div class="mbox">
+  <div class="mhead"><h3 id="imgT">Chart image</h3><button class="btn" data-close>Close</button></div>
+  <div class="mbody"><p class="mute" style="font-size:14px;margin-top:0">Press and hold (or right-click) the image to save it.</p><img id="imgOut" alt="Cross stitch chart with thread key"></div>
+</div></div>
+
+<script>
+{
+const RAW="3713|Salmon Very Light|FFE2E2;761|Salmon Light|FFC9C9;760|Salmon|F5ADAD;3712|Salmon Medium|F18787;3328|Salmon Dark|E36D6D;347|Salmon Very Dark|BF2D2D;353|Peach|FED7CC;352|Coral Light|FD9C97;351|Coral|E96A67;350|Coral Medium|E04848;349|Coral Dark|D21035;817|Coral Red Very Dark|BB051F;3708|Melon Light|FFCBD5;3706|Melon Medium|FFADBC;3705|Melon Dark|FF7992;3801|Melon Very Dark|E74967;666|Bright Red|E31D42;321|Red|C72B3B;304|Red Medium|B71F33;498|Red Dark|A7132B;816|Garnet|970B23;815|Garnet Medium|87071F;814|Garnet Dark|7B001B;894|Carnation Very Light|FFB2BB;893|Carnation Light|FC90A2;892|Carnation Medium|FF798C;891|Carnation Dark|FF5773;818|Baby Pink|FFDFD9;957|Geranium Pale|FDB5B5;956|Geranium|FF9191;309|Rose Dark|C12041;963|Dusty Rose Ultra Very Light|FFD7D7;3716|Dusty Rose Medium Very Light|FFBDBD;962|Dusty Rose Medium|E68A8A;961|Dusty Rose Dark|CF7373;3833|Raspberry Light|EA8699;3832|Raspberry Medium|DB556E;3831|Raspberry Dark|B32F48;777|Raspberry Very Dark|913546;819|Baby Pink Light|FFEEEB;3326|Rose Light|FBADB4;776|Pink Medium|FCB0B9;899|Rose Medium|F27688;335|Rose|EE546E;326|Rose Very Dark|B33B4B;151|Dusty Rose Very Light|F0CED4;3354|Dusty Rose Light|E4A6AC;3733|Dusty Rose|E8879B;3731|Dusty Rose Very Dark|DA6783;3350|Dusty Rose Ultra Dark|BC4365;150|Dusty Rose Ultra Very Dark|AB0249;3689|Mauve Light|FBBFC2;3688|Mauve Medium|E7A9AC;3687|Mauve|C96B70;3803|Mauve Dark|AB3357;3685|Mauve Very Dark|881531;605|Cranberry Very Light|FFC0CD;604|Cranberry Light|FFB0BE;603|Cranberry|FFA4BE;602|Cranberry Medium|E24874;601|Cranberry Dark|D1286A;600|Cranberry Very Dark|CD2F63;3806|Cyclamen Pink Light|FF8CAE;3805|Cyclamen Pink|F3478B;3804|Cyclamen Pink Dark|E02876;3609|Plum Ultra Light|F4AED5;3608|Plum Very Light|EA9CC4;3607|Plum Light|C54989;718|Plum|9C2462;917|Plum Medium|9B1359;915|Plum Dark|820043;225|Shell Pink Ultra Very Light|FFDFD5;224|Shell Pink Very Light|EBB7AF;152|Shell Pink Medium Light|E2A099;223|Shell Pink Light|CC847C;3722|Shell Pink Medium|BC6C64;3721|Shell Pink Dark|A14B51;221|Shell Pink Very Dark|883E43;778|Antique Mauve Very Light|DFB3BB;3727|Antique Mauve Light|DBA9B2;316|Antique Mauve Medium|B7737F;3726|Antique Mauve Dark|9B5B66;315|Antique Mauve Medium Dark|814952;3802|Antique Mauve Very Darkv|714149;902|Garnet Very Dark|822637;3743|Antique Violet Very Light|D7CBD3;3042|Antique Violet Light|B79DA7;3041|Antique Violet Medium|956F7C;3740|Antique Violet Dark|785762;3836|Grape Light|BA91AA;3835|Grape Medium|946083;3834|Grape Dark|72375D;154|Grape Very Dark|572433;211|Lavender Light|E3CBE3;210|Lavender Medium|C39FC3;209|Lavender Dark|A37BA7;208|Lavender Very Dark|835B8B;3837|Lavender Ultra Dark|6C3A6E;327|Violet Dark|633666;153|Violet Very Light|E6CCD9;554|Violet Light|DBB3CB;553|Violet|A3638B;552|Violet  Medium|803A6B;550|Violet Very Dark|5C184E;3747|Blue Violet Very Light|D3D7ED;341|Blue Violet Light|B7BFDD;156|Blue Violet Medium Light|A3AED1;340|Blue Violet Medium|ADA7C7;155|Blue Violet Medium Dark|9891B6;3746|Blue Violet Dark|776B98;333|Blue Violet Very Dark|5C5478;157|Cornflower Blue Very Light|BBC3D9;794|Cornflower Blue Light|8F9CC1;793|Cornflower Blue Medium|707DA2;3807|Cornflower Blue|60678C;792|Cornflower Blue Dark|555B7B;158|Cornflower Blue  Very Dark|4C526E;791|Cornflower Blue Very Dark|464563;3840|Lavender Blue Light|B0C0DA;3839|Lavender Blue Medium|7B8EAB;3838|Lavender Blue Dark|5C7294;800|Delft Blue Pale|C0CCDE;809|Delft Blue|94A8C6;799|Delft Blue Medium|748EB6;798|Delft Blue Dark|466A8E;797|Royal Blue|13477D;796|Royal Blue Dark|11416D;820|Royal Blue Very Dark|0E365C;162|Blue Ultra Very Light|DBECF5;827|Blue Very Light|BDDDED;813|Blue Light|A1C2D7;826|Blue Medium|6B9EBF;825|Blue Dark|4781A5;824|Blue Very Dark|396987;996|Electric Blue Medium|30C2EC;3843|Electric Blue|14AAD0;995|Electric Blue Dark|2696B6;3846|Turquoise Bright Light|06E3E6;3845|Turquoise Bright Medium|04C4CA;3844|Turquoise Bright Dark|12AEBA;159|Blue Gray Light|C7CAD7;160|Blue Gray Medium|999FB7;161|Blue Gray|7880A4;3756|Baby Blue Ultra Very Light|EEFCFC;775|Baby Blue Very Light|D9EBF1;3841|Baby Blue Pale|CDDFED;3325|Baby Blue Light|B8D2E6;3755|Baby Blue|93B4CE;334|Baby Blue Medium|739FC1;322|Baby Blue Dark|5A8FB8;312|Baby Blue Very Dark|35668B;803|Baby Blue Ultra Very Dark|2C597C;336|Navy Blue|253B73;823|Navy Blue Dark|213063;939|Navy Blue Very Dark|1B2853;3753|Antique Blue Ultra Very Light|DBE2E9;3752|Antique Blue Very Light|C7D1DB;932|Antique Blue Light|A2B5C6;931|Antique Blue Medium|6A859E;930|Antique Blue Dark|455C71;3750|Antique Blue Very Dark|384C5E;828|Sky Blue Very Light|C5E8ED;3761|Sky Blue Light|ACD8E2;519|Sky Blue|7EB1C8;518|Wedgewood Light|4F93A7;3760|Wedgewood Medium|3E85A2;517|Wedgewood Dark|3B768F;3842|Wedgewood Very Dark|32667C;311|Wedgewood Ultra Very Dark|1C5066;747|Peacock Blue Very Light|E5FCFD;3766|Peacock Blue Light|99CFD9;807|Peacock Blue|64ABBA;806|Peacock Blue Dark|3D95A5;3765|Peacock Blue Very Dark|347F8C;3811|Turquoise Very Light|BCE3E6;598|Turquoise Light|90C3CC;597|Turquoise|5BA3B3;3810|Turquoise Dark|488E9A;3809|Turquoise Vy Dark|3F7C85;3808|Turquoise Ultra Very Dark|366970;928|Gray Green Very Light|DDE3E3;927|Gray Green Light|BDCBCB;926|Gray Green Medium|98AEAE;3768|Gray Green Dark|657F7F;924|Gray Green Vy Dark|566A6A;3849|Teal Green Light|52B3A4;3848|Teal Green Medium|559392;3847|Teal Green Dark|347D75;964|Sea Green Light|A9E2D8;959|Sea Green Medium|59C7B4;958|Sea Green Dark|3EB6A1;3812|Sea Green Very Dark|2F8C84;3851|Green Bright Light|49B3A1;943|Green Bright Medium|3D9384;3850|Green Bright Dark|378477;993|Aquamarine Very Light|90C0B4;992|Aquamarine Light|6FAE9F;3814|Aquamarine|508B7D;991|Aquamarine Dark|477B6E;966|Jade Ultra Very Light|B9D7C0;564|Jade Very Light|A7CDAF;563|Jade Light|8FC098;562|Jade Medium|53976A;505|Jade Green|338362;3817|Celadon Green Light|99C3AA;3816|Celadon Green|65A57D;163|Celadon Green Medium|4D8361;3815|Celadon Green Dark|477759;561|Celadon Green VD|2C6A45;504|Blue Green Very Light|C4DECC;3813|Blue Green Light|B2D4BD;503|Blue Green Medium|7BAC94;502|Blue Green|5B9071;501|Blue Green Dark|396F52;500|Blue Green Very Dark|044D33;955|Nile Green Light|A2D6AD;954|Nile Green|88BA91;913|Nile Green Medium|6DAB77;912|Emerald Green Light|1B9D6B;911|Emerald Green Medium|189065;910|Emerald Green Dark|187E56;909|Emerald Green Very Dark|156F49;3818|Emerald Green Ultra Very Dark|115A3B;369|Pistachio Green Very Light|D7EDCC;368|Pistachio Green Light|A6C298;320|Pistachio Green Medium|69885A;367|Pistachio Green Dark|617A52;319|Pistachio Grn Very Dark|205F2E;890|Pistachio Grn Ultra Very Dark|174923;164|Forest Green Light|C8D8B8;989|Forest Green|8DA675;988|Forest Green Medium|738B5B;987|Forest Green Dark|587141;986|Forest Green Very Dark|405230;772|Yellow Green Very Light|E4ECD4;3348|Yellow Green Light|CCD9B1;3347|Yellow Green Medium|71935C;3346|Hunter Green|406A3A;3345|Hunter Green Dark|1B5915;895|Hunter Green Very Dark|1B5300;704|Chartreuse Bright|9ECF34;703|Chartreuse|7BB547;702|Kelly Green|47A72F;701|Green Light|3F8F29;700|Green Bright|07731B;699|Green|056517;907|Parrot Green Light|C7E666;906|Parrot Green Medium|7FB335;905|Parrot Green Dark|628A28;904|Parrot Green Very Dark|557822;472|Avocado Green Ultra Light|D8E498;471|Avocado Grn Very Light|AEBF79;470|Avocado Grn Light|94AB4F;469|Avocado Green|72843C;937|Avocado Green Medium|627133;936|Avocado Green Very Dark|4C5826;935|Avocado Green Dark|424D21;934|Avocado Grn Black|313919;523|Fern Green Light|ABB197;3053|Green Gray|9CA482;3052|Green Gray Medium|889268;3051|Green Gray Dark|5F6648;524|Fern Green Very Light|C4CDAC;522|Fern Green|969E7E;520|Fern Green Dark|666D4F;3364|Pine Green|83975F;3363|Pine Green Medium|728256;3362|Pine Green Dark|5E6B47;165|Moss Green Very Light|EFF4A4;3819|Moss Green Light|E0E868;166|Moss Green Medium Light|C0C840;581|Moss Green|A7AE38;580|Moss Green Dark|888D33;734|Olive Green Light|C7C077;733|Olive Green Medium|BCB34C;732|Olive Green|948C36;731|Olive Green Dark|938B37;730|Olive Green Very Dark|827B30;3013|Khaki Green Light|B9B982;3012|Khaki Green Medium|A6A75D;3011|Khaki Green Dark|898A58;372|Mustard Light|CCB784;371|Mustard|BFA671;370|Mustard Medium|B89D64;834|Golden Olive Very Light|DBBE7F;833|Golden Olive Light|C8AB6C;832|Golden Olive|BD9B51;831|Golden Olive Medium|AA8F56;830|Golden Olive Dark|8D784B;829|Golden Olive Very Dark|7E6B42;613|Drab Brown Very Light|DCC4AA;612|Drab Brown Light|BC9A78;611|Drab Brown|967656;610|Drab Brown Dark|796047;3047|Yellow Beige Light|E7D6C1;3046|Yellow Beige Medium|D8BC9A;3045|Yellow Beige Dark|BC966A;167|Yellow Beige Very Dark|A77C49;746|Off White|FCFCEE;677|Old Gold Very Light|F5ECCB;422|Hazelnut Brown Light|C69F7B;3828|Hazelnut Brown|B78B61;420|Hazelnut Brown Dark|A07042;869|Hazelnut Brown Very Dark|835E39;728|Topaz|E4B468;783|Topaz Medium|CE9124;782|Topaz Dark|AE7720;781|Topaz Very Dark|A26D20;780|Topaz Ultra Very Dark|94631A;676|Old Gold Light|E5CE97;729|Old Gold Medium|D0A53E;680|Old Gold Dark|BC8D0E;3829|Old Gold Vy Dark|A98204;3822|Straw Light|F6DC98;3821|Straw|F3CE75;3820|Straw Dark|DFB65F;3852|Straw Very Dark|CD9D37;445|Lemon Light|FFFB8B;307|Lemon|FDED54;973|Canary Bright|FFE300;444|Lemon Dark|FFD600;3078|Golden Yellow Very Light|FDF9CD;727|Topaz Very Light|FFF1AF;726|Topaz Light|FDD755;725|Topaz Medium Light|FFC840;972|Canary Deep|FFB515;745|Yellow Pale Light|FFE9AD;744|Yellow Pale|FFE793;743|Yellow Medium|FED376;742|Tangerine Light|FFBF57;741|Tangerine Medium|FFA32B;740|Tangerine|FF8B00;970|Pumpkin Light|F78B13;971|Pumpkin|F67F00;947|Burnt Orange|FF7B4D;946|Burnt Orange Medium|EB6307;900|Burnt Orange Dark|D15807;967|Apricot Very Light|FFDED5;3824|Apricot Light|FECDC2;3341|Apricot|FCAB98;3340|Apricot Medium|FF836F;608|Burnt Orange Bright|FD5D35;606|Orange Red Bright|FA3203;951|Tawny Light|FFE2CF;3856|Mahogany Ultra Very Light|FFD3B5;722|Orange Spice Light|F7976F;721|Orange Spice Medium|F27842;720|Orange Spice Dark|E55C1F;3825|Pumpkin Pale|FDBD96;922|Copper Light|E27323;921|Copper|C66218;920|Copper Medium|AC5414;919|Red Copper|A64510;918|Red Copper Dark|82340A;3770|Tawny Vy Light|FFEEE3;945|Tawny|FBD5BB;402|Mahogany Very Light|F7A777;3776|Mahogany Light|CF7939;301|Mahogany Medium|B35F2B;400|Mahogany Dark|8F430F;300|Mahogany Very Dark|6F2F00;3823|Yellow Ultra Pale|FFFDE3;3855|Autumn Gold Light|FAD396;3854|Autumn Gold Medium|F2AF68;3853|Autumn Gold Dark|F29746;3827|Golden Brown Pale|F7BB77;977|Golden Brown Light|DC9C56;976|Golden Brown Medium|C28142;3826|Golden Brown|AD7239;975|Golden Brown Dark|914F12;948|Peach Very Light|FEE7DA;754|Peach Light|F7CBBF;3771|Terra Cotta Ultra Very Light|F4BBA9;758|Terra Cotta Very Light|EEAA9B;3778|Terra Cotta Light|D98978;356|Terra Cotta Medium|C56A5B;3830|Terra Cotta|B95544;355|Terra Cotta Dark|984436;3777|Terra Cotta Very Dark|863022;3779|Rosewood Ultra Very Light|F8CAC8;3859|Rosewood Light|BA8B7C;3858|Rosewood Medium|964A3F;3857|Rosewood Dark|68251A;3774|Desert Sand Very Light|F3E1D7;950|Desert Sand Light|EED3C4;3064|Desert Sand|C48E70;407|Desert Sand Medium|BB8161;3773|Desert Sand Dark|B67552;3772|Desert Sand Very Dark|A06C50;632|Desert Sand Ultra Very Dark|875539;453|Shell Gray Light|D7CECB;452|Shell Gray Medium|C0B3AE;451|Shell Gray Dark|917B73;3861|Cocoa Light|A68881;3860|Cocoa|7D5D57;779|Cocoa Dark|624B45;712|Cream|FFFBEF;739|Tan Ultra Very Light|F8E4C8;738|Tan Very Light|ECCC9E;437|Tan Light|E4BB8E;436|Tan|CB9051;435|Brown Very Light|B87748;434|Brown Light|985E33;433|Brown Medium|7A451F;801|Coffee Brown Dark|653919;898|Coffee Brown Very Dark|492A13;938|Coffee Brown Ultra Dark|361F0E;3371|Black Brown|1E1108;543|Beige Brown Ultra Very Light|F2E3CE;3864|Mocha Beige Light|CBB69C;3863|Mocha Beige Medium|A4835C;3862|Mocha Beige Dark|8A6E4E;3031|Mocha Brown Very Dark|4B3C2A;B5200|Snow White|FFFFFF;Blanc|White|FCFBF8;3865|Winter White|F9F7F1;Ecru|Ecru|F0EADA;822|Beige Gray Light|E7E2D3;644|Beige Gray Medium|DDD8CB;642|Beige Gray Dark|A49878;640|Beige Gray Very Dark|857B61;3787|Brown Gray Dark|625D50;3021|Brown Gray Very Dark|4F4B41;3024|Brown Gray Very Light|EBEAE7;3023|Brown Gray Light|B1AA97;3022|Brown Gray Medium|8E9078;535|Ash Gray Very Light|636458;3033|Mocha Brown Very Light|E3D8CC;3782|Mocha Brown Light|D2BCA6;3032|Mocha Brown Medium|B39F8B;3790|Beige Gray Ultra Dark|7F6A55;3781|Mocha Brown Dark|6B5743;3866|Mocha Brown Ultra Very Light|FAF6F0;842|Beige Brown Very Light|D1BAA1;841|Beige Brown Light|B69B7E;840|Beige Brown Medium|9A7C5C;839|Beige Brown Dark|675541;838|Beige Brown Very Dark|594937;3072|Beaver Gray Very Light|E6E8E8;648|Beaver Gray Light|BCB4AC;647|Beaver Gray Medium|B0A69C;646|Beaver Gray Dark|877D73;645|Beaver Gray Very Dark|6E655C;844|Beaver Gray Ultra Dark|484848;762|Pearl Gray Very Light|ECECEC;415|Pearl Gray|D3D3D6;318|Steel Gray Light|ABABAB;414|Steel Gray Dark|8C8C8C;168|Pewter Very Light|D1D1D1;169|Pewter Light|848484;317|Pewter Gray|6C6C6C;413|Pewter Gray Dark|565656;3799|Pewter Gray Very Dark|424242;310|Black|000000;01|White Tin|E3E3E6;02|Tin|D7D7D8;03|Tin Medium|B8B8BB;04|Tin Dark|AEAEB1;05|Driftwood Light|E3CCBE;06|Driftwood Medium Light|DCC6B8;07|Driftwood|8F7B6E;08|Driftwood Dark|6A5046;09|Cocoa Very Dark|55200E;10|Tender Green Very Light|EDFED9;11|Tender Green Light|E2EDB5;12|Tender Green|CDD99A;13|Nile Green Medium Light|BFF6E0;14|Apple Green Pale|D0FBB2;15|Apple Green|D1EDA4;16|Chartreuse Light|C9C258;17|Yellow Plum Light|E5E272;18|Yellow Plum|D9D56D;19|Autumn Gold medium Light|F7C95F;20|Shrimp|F7AF93;21|Alizarin Light|D79982;22|Alizarin|BC604E;23|Apple Blossom|EDE2ED;24|White Lavender|E0D7EE;25|Lavender Ultra Light|DAD2E9;26|Lavender Pale|D7CAE6;27|White Violet|F0EEF9;28|Eggplant Medium Light|9086A9;29|Eggplant|674076;30|Blueberry Medium Light|7D77A5;31|Blueberry|50518D;32|Blueberry Dark|4D2E8A;33|Fuschia|9C599E;34|Fuschia Dark|7D3064;35|Fuschia Very Dark|46052D";
+const SYMS=['●','■','▲','◆','★','✚','✖','○','□','△','◇','☆','♥','♦','♣','♠','▼','◀','▶','◐','◑','✿','❖','✓','◎','▣','⊕','⊗','A','B','C','D','E','F','G','H','K','M','N','P','R','S','T','U','V','W','X','Y','Z','2','3','4','5','6','7','8','9','#','%','&','@','=','+','?','$','/'];
+const sym=s=>s.charCodeAt(0)>255?s+'︎':s;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('sm_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sm_'+k,JSON.stringify(v))}catch(e){}}};
+
+// ---- colour science ----
+const lin=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+function lab(r,g,b){const R=lin(r),G=lin(g),B=lin(b);let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;x=f(x);y=f(y);z=f(z);return[116*y-16,500*(x-y),200*(y-z)]}
+function de(a,b){const[L1,a1,b1]=a,[L2,a2,b2]=b,rad=Math.PI/180;const C1=Math.hypot(a1,b1),C2=Math.hypot(a2,b2),Cm=(C1+C2)/2,G=.5*(1-Math.sqrt(Cm**7/(Cm**7+25**7)));const ap1=a1*(1+G),ap2=a2*(1+G),Cp1=Math.hypot(ap1,b1),Cp2=Math.hypot(ap2,b2);let h1=Math.atan2(b1,ap1)/rad;if(h1<0)h1+=360;let h2=Math.atan2(b2,ap2)/rad;if(h2<0)h2+=360;const dL=L2-L1,dC=Cp2-Cp1;let dh=0;if(Cp1*Cp2){dh=h2-h1;if(dh>180)dh-=360;else if(dh<-180)dh+=360}const dH=2*Math.sqrt(Cp1*Cp2)*Math.sin(dh*rad/2);const Lm=(L1+L2)/2,Cpm=(Cp1+Cp2)/2;let hm=h1+h2;if(Cp1*Cp2){hm=Math.abs(h1-h2)>180?(h1+h2+(h1+h2<360?360:-360))/2:(h1+h2)/2}const T=1-.17*Math.cos((hm-30)*rad)+.24*Math.cos(2*hm*rad)+.32*Math.cos((3*hm+6)*rad)-.2*Math.cos((4*hm-63)*rad);const dT=30*Math.exp(-(((hm-275)/25)**2)),RC=2*Math.sqrt(Cpm**7/(Cpm**7+25**7)),SL=1+.015*(Lm-50)**2/Math.sqrt(20+(Lm-50)**2),SC=1+.045*Cpm,SH=1+.015*Cpm*T,RT=-Math.sin(2*dT*rad)*RC;return Math.sqrt((dL/SL)**2+(dC/SC)**2+(dH/SH)**2+RT*(dC/SC)*(dH/SH))}
+const mk=(code,name,hex)=>{hex=hex.replace('#','').toUpperCase();const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);return{code,name,hex:'#'+hex,rgb:[r,g,b],lab:lab(r,g,b),light:lab(r,g,b)[0]>58}};
+const DMC=RAW.split(';').map(s=>{const p=s.split('|');return mk(p[0],p[1],p[2])});
+
+// ---- state ----
+const S={img:null,sample:true,mode:'stitch',syms:store.get('syms',false),cs:12,sel:-1,ov:store.get('ov',{}),res:null,custom:store.get('custom',null)};
+let PAL=DMC; // current thread list
+const opt={w:store.get('w',80),k:store.get('k',16),ct:store.get('ct',14),st:store.get('st',2),clean:store.get('clean',true),dither:store.get('dither',false),src:store.get('src','all'),mine:store.get('mine',''),bw:store.get('bw',false),name:store.get('name','My pattern')};
+
+// ---- sample picture: a sunset over hills ----
+function samplePic(){const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2b3a78');g.addColorStop(.55,'#d9607a');g.addColorStop(1,'#ffc46b');x.fillStyle=g;x.fillRect(0,0,480,360);x.fillStyle='#fff3c4';x.beginPath();x.arc(300,200,52,0,7);x.fill();x.fillStyle='#5b3f6e';x.beginPath();x.moveTo(0,250);x.quadraticCurveTo(120,150,250,240);x.quadraticCurveTo(360,170,480,230);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#2f5d50';x.beginPath();x.moveTo(0,300);x.quadraticCurveTo(200,230,480,300);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#1b3b33';for(const[px,h]of[[80,90],[118,64],[400,80]]){x.beginPath();x.moveTo(px,300-h);x.lineTo(px-h*.32,300);x.lineTo(px+h*.32,300);x.fill()}return c}
+
+// ---- palette selection ----
+function buildPal(){const m=$('srcMsg');if(opt.src==='mine'){const want=new Set(opt.mine.split(/[\s,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean));const got=DMC.filter(t=>want.has(t.code.toLowerCase()));const found=new Set(got.map(t=>t.code.toLowerCase()));const miss=[...want].filter(t=>!found.has(t));PAL=got.length?got:DMC;m.textContent=got.length?`Using ${got.length} of your threads.`+(miss.length?` Not found: ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}`:''):'Type your DMC numbers to limit the colours. Using all DMC for now.'}else if(opt.src==='custom'){if(S.custom&&S.custom.length){PAL=S.custom.map(t=>mk(t[0],t[1],t[2]));m.textContent=`Using ${PAL.length} threads from your list.`}else{PAL=DMC;m.textContent='No list imported yet. Using all DMC for now.'}}else{PAL=DMC;m.textContent=''}$('mineBox').hidden=opt.src!=='mine';$('csvBox').hidden=opt.src!=='custom'}
+function parseCSV(text){const out=[];for(const line of text.split(/\r?\n/)){const c=line.split(/[,\t;]/).map(s=>s.trim().replace(/^"|"$/g,''));if(!c[0])continue;let hex=null,rest=[];const hi=c.findIndex((v,i)=>i>0&&/^#?[0-9a-f]{6}$/i.test(v));if(hi>0){hex=c[hi].replace('#','');rest=c.filter((_,i)=>i!==hi&&i>0)}else{const nums=c.map((v,i)=>i>0&&/^\d{1,3}$/.test(v)&&+v<256?i:-1).filter(i=>i>0);if(nums.length>=3){const[i1,i2,i3]=nums.slice(-3);hex=[c[i1],c[i2],c[i3]].map(v=>(+v).toString(16).padStart(2,'0')).join('');rest=c.filter((_,i)=>i>0&&![i1,i2,i3].includes(i))}}if(!hex)continue;out.push([c[0].slice(0,20),(rest[0]||'').slice(0,60),hex])}return out}
+
+// ---- pattern generation ----
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function nearest(L,list){let bi=0,bd=1e9;for(let i=0;i<list.length;i++){const d=de(L,list[i].lab);if(d<bd){bd=d;bi=i}}return bi}
+function generate(){const src=S.img;const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height;const W=Math.max(5,Math.min(300,opt.w|0)),H=Math.max(1,Math.round(W*sh/sw));const F=4,c=document.createElement('canvas');c.width=W*F;c.height=H*F;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,W*F,H*F);const px=x.getImageData(0,0,W*F,H*F).data;const n=W*H,L=new Float32Array(n*3),empty=new Uint8Array(n);
+ for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){let r=0,g=0,b=0,a=0;for(let yy=0;yy<F;yy++)for(let xx=0;xx<F;xx++){const p=((cy*F+yy)*W*F+cx*F+xx)*4,al=px[p+3]/255;r+=lin(px[p])*al;g+=lin(px[p+1])*al;b+=lin(px[p+2])*al;a+=al}const i=cy*W+cx;if(a/(F*F)<.5){empty[i]=1;continue}const un=v=>{v/=a;return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)};const l=lab(un(r),un(g),un(b));L[i*3]=l[0];L[i*3+1]=l[1];L[i*3+2]=l[2]}
+ const pts=[];for(let i=0;i<n;i++)if(!empty[i])pts.push(i);
+ const k=Math.max(1,Math.min(opt.k|0,pts.length,PAL.length));const R=rng(7),cen=[];const d2=new Float32Array(pts.length).fill(1e9);let pick=pts[Math.floor(R()*pts.length)];
+ for(let j=0;j<k;j++){cen.push([L[pick*3],L[pick*3+1],L[pick*3+2]]);let sum=0;const C=cen[j];for(let q=0;q<pts.length;q++){const i=pts[q],d=(L[i*3]-C[0])**2+(L[i*3+1]-C[1])**2+(L[i*3+2]-C[2])**2;if(d<d2[q])d2[q]=d;sum+=d2[q]}let t=R()*sum;for(let q=0;q<pts.length;q++){t-=d2[q];if(t<=0){pick=pts[q];break}}}
+ const asg=new Int32Array(pts.length);for(let it=0;it<10;it++){const acc=cen.map(()=>[0,0,0,0]);for(let q=0;q<pts.length;q++){const i=pts[q];let bj=0,bd=1e9;for(let j=0;j<k;j++){const C=cen[j],d=(L[i*3]-C[0])**2+(L[i*3+1]-C[1])**2+(L[i*3+2]-C[2])**2;if(d<bd){bd=d;bj=j}}asg[q]=bj;const A=acc[bj];A[0]+=L[i*3];A[1]+=L[i*3+1];A[2]+=L[i*3+2];A[3]++}acc.forEach((A,j)=>{if(A[3])cen[j]=[A[0]/A[3],A[1]/A[3],A[2]/A[3]]})}
+ const chosen=PAL.length<=(opt.k|0)?PAL.map((_,i)=>i):[...new Set(cen.map(C=>nearest(C,PAL)))];const ch=chosen.map(i=>PAL[i]);
+ const grid=new Int16Array(n).fill(-1);const E=Float32Array.from(L);
+ for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0;if(empty[i])continue;const v=[E[i*3],E[i*3+1],E[i*3+2]];const j=nearest(v,ch);grid[i]=j;if(opt.dither){const t=ch[j].lab,er=[v[0]-t[0],v[1]-t[1],v[2]-t[2]];const sp=(dx,dy,w)=>{const xx=x0+dx,yy=y+dy;if(xx<0||xx>=W||yy>=H)return;const q=yy*W+xx;if(empty[q])return;for(let c3=0;c3<3;c3++)E[q*3+c3]+=er[c3]*w*.75};sp(1,0,7/16);sp(-1,1,3/16);sp(0,1,5/16);sp(1,1,1/16)}}
+ if(opt.clean){const g2=Int16Array.from(grid);for(let y=0;y<H;y++)for(let x0=0;x0<W;x0++){const i=y*W+x0,v=grid[i];if(v<0)continue;let same=false;const cnt={};for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const xx=x0+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const u=grid[yy*W+xx];if(u===v&&(dx===0||dy===0))same=true;if(u>=0)cnt[u]=(cnt[u]||0)+1}if(!same){let best=v,bc=0;for(const u in cnt)if(cnt[u]>bc){bc=cnt[u];best=+u}if(bc>=3)g2[i]=best}}grid.set(g2)}
+ S.base={W,H,grid,ch};applySwaps()}
+
+function applySwaps(){const{W,H,grid,ch}=S.base;const th=[],idx=new Map();const g=new Int16Array(grid.length).fill(-1);const skip=new Set();
+ ch.forEach((t,j)=>{let o=S.ov[t.code];let tt=t;if(o==='skip'){skip.add(t.code)}else if(o){tt=PAL.find(p=>p.code===o)||DMC.find(p=>p.code===o)||t}if(!idx.has(tt.code)){idx.set(tt.code,th.length);th.push({t:tt,n:0,from:[]})}th[idx.get(tt.code)].from.push(t.code)});
+ for(let i=0;i<grid.length;i++){const j=grid[i];if(j<0)continue;const t=ch[j];if(skip.has(t.code))continue;const o=S.ov[t.code];const code=o&&o!=='skip'?(PAL.find(p=>p.code===o)||DMC.find(p=>p.code===o)||t).code:t.code;const q=idx.get(code);g[i]=q;th[q].n++}
+ const skipped=ch.filter(t=>skip.has(t.code)).map(t=>({t,n:0,skip:true,from:[t.code]}));for(let i=0;i<grid.length;i++){const j=grid[i];if(j>=0&&skip.has(ch[j].code))skipped.find(s=>s.t.code===ch[j].code).n++}
+ const live=th.map((o,q)=>({...o,q})).filter(o=>o.n>0).sort((a,b)=>b.n-a.n);const remap=new Int16Array(th.length).fill(-1);live.forEach((o,r)=>{remap[o.q]=r;o.sym=SYMS[r%SYMS.length]});for(let i=0;i<g.length;i++)if(g[i]>=0)g[i]=remap[g[i]];
+ S.res={W,H,grid:g,th:live,skipped};S.sel=-1;S.cell=null;draw();renderKey();renderStats()}
+
+// ---- drawing ----
+function drawGrid(ctx,o){const{W,grid,th}=S.res;const{cs,mode,x0=0,y0=0,x1=S.res.W,y1=S.res.H,m=0,sel=-1,print=false,syms=false}=o;
+ ctx.fillStyle=mode!=='stitch'?'#fff':print?'#f7f5ef':getComputedStyle($('view')).backgroundColor;ctx.fillRect(m,m,(x1-x0)*cs,(y1-y0)*cs);
+ const font=`${Math.round(cs*.72)}px system-ui,"Segoe UI Symbol","Apple Symbols",sans-serif`;ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const v=grid[y*W+x];const px=m+(x-x0)*cs,py=m+(y-y0)*cs;if(v<0)continue;const t=th[v].t;
+  if(mode==='stitch'){ctx.strokeStyle=t.hex;ctx.lineWidth=Math.max(1,cs*.3);ctx.lineCap='round';const a=cs*.2,b=cs*.8;ctx.beginPath();ctx.moveTo(px+a,py+a);ctx.lineTo(px+b,py+b);ctx.moveTo(px+b,py+a);ctx.lineTo(px+a,py+b);ctx.stroke()}
+  else if(mode==='chart'){ctx.fillStyle=t.hex;ctx.fillRect(px,py,cs,cs)}
+  if(syms&&cs>=7){const g=sym(th[v].sym),X=px+cs/2,Y=py+cs/2+cs*.04;if(mode==='stitch'){ctx.fillStyle=t.hex;ctx.globalAlpha=.85;ctx.beginPath();ctx.arc(X,py+cs/2,cs*.34,0,7);ctx.fill();ctx.globalAlpha=1;ctx.font=`${Math.round(cs*.5)}px system-ui,"Segoe UI Symbol","Apple Symbols",sans-serif`}ctx.fillStyle=mode==='bw'||t.light?'#111':'#fff';ctx.fillText(g,X,Y);if(mode==='stitch')ctx.font=font}
+  if(sel>=0&&v!==sel){ctx.fillStyle=mode==='stitch'&&!print?S.dim:'rgba(255,255,255,.78)';ctx.fillRect(px,py,cs,cs)}}
+ if(mode!=='stitch'&&cs>=5){ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;ctx.beginPath();for(let x=x0;x<=x1;x++){const X=Math.round(m+(x-x0)*cs)+.5;ctx.moveTo(X,m);ctx.lineTo(X,m+(y1-y0)*cs)}for(let y=y0;y<=y1;y++){const Y=Math.round(m+(y-y0)*cs)+.5;ctx.moveTo(m,Y);ctx.lineTo(m+(x1-x0)*cs,Y)}ctx.stroke()}
+ if(mode!=='stitch'||print){ctx.strokeStyle='rgba(0,0,0,.75)';ctx.lineWidth=Math.max(1.5,cs*.09);ctx.beginPath();for(let x=x0;x<=x1;x++){if(x%10&&x!==x1&&x!==x0)continue;const X=m+(x-x0)*cs;ctx.moveTo(X,m);ctx.lineTo(X,m+(y1-y0)*cs)}for(let y=y0;y<=y1;y++){if(y%10&&y!==y1&&y!==y0)continue;const Y=m+(y-y0)*cs;ctx.moveTo(m,Y);ctx.lineTo(m+(x1-x0)*cs,Y)}ctx.stroke()}
+ if(m&&print){ctx.fillStyle=print?'#333':getComputedStyle(document.body).color;ctx.font=`${Math.round(Math.min(m*.5,15))}px system-ui,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';for(let x=x0;x<=x1;x++)if(x%10===0&&x>0)ctx.fillText(x,m+(x-x0)*cs,m*.45);ctx.textAlign='right';for(let y=y0;y<=y1;y++)if(y%10===0&&y>0)ctx.fillText(y,m*.85,m+(y-y0)*cs);
+  const cx=Math.floor(S.res.W/2),cy=Math.floor(S.res.H/2);ctx.fillStyle='#2f6b3f';const tri=(X,Y,dir)=>{const s=m*.28;ctx.beginPath();if(dir)ctx.moveTo(X-s,Y-s),ctx.lineTo(X+s,Y-s),ctx.lineTo(X,Y+s*.4);else ctx.moveTo(X-s,Y-s),ctx.lineTo(X-s,Y+s),ctx.lineTo(X+s*.4,Y);ctx.fill()};if(cx>=x0&&cx<x1)tri(m+(cx-x0+.5)*cs,m*.82,1);if(cy>=y0&&cy<y1)tri(m*.82+0,m+(cy-y0+.5)*cs,0)}}
+function draw(){if(!S.res)return;const cv=$('cv'),{W,H}=S.res,cs=S.cs,m=RUL;let dpr=Math.min(2,window.devicePixelRatio||1);const w=W*cs+m*2,h=H*cs+m*2;while(w*h*dpr*dpr>4e7&&dpr>.5)dpr/=1.5;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.width=w+'px';cv.style.height=h+'px';const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);S.dim=getComputedStyle($('view')).backgroundColor.replace('rgb(','rgba(').replace(')',',.82)');S.m=m;S.lw=w;drawGrid(ctx,{cs,mode:S.mode,m,sel:S.sel,syms:S.syms});rulersSoon()}
+const RUL=28;
+function rulers(){const rx=$('rx'),ry=$('ry'),view=$('view');if(!S.res||!S.lw){rx.style.display=ry.style.display='none';return}rx.style.display=ry.style.display='';const cv=$('cv');const vw=view.clientWidth,vh=view.clientHeight;const dpr=Math.min(2,window.devicePixelRatio||1);
+ const k=parseFloat(cv.style.width)/S.lw;const cs=S.cs*k,m=S.m*k,sl=view.scrollLeft,st=view.scrollTop;const rc=getComputedStyle(document.querySelector('.rc'));const bg=rc.backgroundColor,line=rc.borderRightColor,ink=getComputedStyle(document.body).color;
+ const step=cs*10>=34?10:cs*20>=34?20:50;
+ const prep=(c,w,h)=>{c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.width=w+'px';c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle=bg;x.fillRect(0,0,w,h);x.font='600 12px Figtree,system-ui,sans-serif';x.fillStyle=ink;x.strokeStyle=ink;x.lineWidth=1;return x};
+ const tick=n=>n%10===0?12:n%5===0?8:cs>=5?4:0;
+ const sel=S.cell;
+ let x=prep(rx,vw,RUL);if(sel){x.fillStyle='rgba(47,107,63,.28)';x.fillRect(m+sel[0]*cs-sl,0,cs,RUL);x.fillStyle=ink}
+ const c0=Math.max(0,Math.floor((sl-m)/cs)),c1=Math.min(S.res.W,Math.ceil((sl+vw-m)/cs));x.beginPath();
+ for(let i=c0;i<=c1;i++){const t=tick(i);if(!t)continue;const X=Math.round(m+i*cs-sl)+.5;if(X<RUL)continue;x.moveTo(X,RUL);x.lineTo(X,RUL-t)}x.stroke();
+ x.textAlign='center';x.textBaseline='top';for(let i=Math.ceil(c0/step)*step;i<=c1;i+=step){if(!i)continue;const X=m+i*cs-sl;if(X<RUL+10||X>vw-10)continue;x.fillText(i,X,2)}
+ const cx=Math.floor(S.res.W/2),CX=m+(cx+.5)*cs-sl;if(CX>RUL&&CX<vw){x.fillStyle='#2f6b3f';x.beginPath();x.moveTo(CX-5,RUL-10);x.lineTo(CX+5,RUL-10);x.lineTo(CX,RUL-2);x.fill()}
+ x.fillStyle=line;x.fillRect(0,RUL-1,vw,1);
+ let y=prep(ry,RUL,vh);if(sel){y.fillStyle='rgba(47,107,63,.28)';y.fillRect(0,m+sel[1]*cs-st,RUL,cs);y.fillStyle=ink}
+ const r0=Math.max(0,Math.floor((st-m)/cs)),r1=Math.min(S.res.H,Math.ceil((st+vh-m)/cs));y.beginPath();
+ for(let i=r0;i<=r1;i++){const t=tick(i);if(!t)continue;const Y=Math.round(m+i*cs-st)+.5;if(Y<RUL)continue;y.moveTo(RUL,Y);y.lineTo(RUL-t,Y)}y.stroke();
+ y.textBaseline='middle';y.textAlign='center';for(let i=Math.ceil(r0/step)*step;i<=r1;i+=step){if(!i)continue;const Y=m+i*cs-st;if(Y<RUL+10||Y>vh-10)continue;y.save();y.translate(9,Y);y.rotate(-Math.PI/2);y.fillText(i,0,0);y.restore()}
+ const cy=Math.floor(S.res.H/2),CY=m+(cy+.5)*cs-st;if(CY>RUL&&CY<vh){y.fillStyle='#2f6b3f';y.beginPath();y.moveTo(RUL-10,CY-5);y.lineTo(RUL-10,CY+5);y.lineTo(RUL-2,CY);y.fill()}
+ y.fillStyle=line;y.fillRect(RUL-1,0,1,vh)}
+let rq=0;const rulersSoon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;rulers()})};
+function fit(){if(!S.res)return;const v=$('view');const vh=Math.min(innerHeight*.68,680);const cs=Math.min((v.clientWidth-44)/S.res.W,(vh-44)/S.res.H);S.cs=Math.max(2,Math.min(60,cs));draw()}
+
+// ---- key + stats ----
+function skeins(n){const cell=25.4/opt.ct*(opt.ct===28?2:1);const per=(2*Math.SQRT2+2)*cell*1.35;const skeinLen=8000*6/opt.st;return Math.max(1,Math.ceil(n*per/skeinLen))}
+function renderKey(){const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
+ const sk=skipped.map(o=>`<tr class="skip"><td></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}</td><td>${esc(o.t.name)} <small class="mute">(not stitched)</small></td><td class="n">${o.n.toLocaleString()}</td><td class="n">0</td><td><div class="acts"><button data-unskip="${esc(o.t.code)}">Stitch it</button></div></td></tr>`);
+ $('key').innerHTML=rows.join('')+sk.join('');$('resetSw').hidden=!Object.keys(S.ov).length}
+function renderStats(){const{W,H,th}=S.res;const k=opt.ct===28?14:opt.ct;const n=th.reduce((s,o)=>s+o.n,0);const win=(W/k),hin=(H/k);$('stats').innerHTML=`<span><b>${W} × ${H}</b> stitches</span><span><b>${win.toFixed(1)} × ${hin.toFixed(1)} in</b> (${(win*2.54).toFixed(1)} × ${(hin*2.54).toFixed(1)} cm) on ${opt.ct===28?'28 over 2':opt.ct+' count'}</span><span><b>${th.length}</b> colours</span><span><b>${n.toLocaleString()}</b> stitches</span>`;$('hNote').textContent=`Height follows the picture: ${H} stitches.`}
+
+// ---- swap dialog ----
+let swapCode=null;function openSwap(code){swapCode=code;const t=PAL.find(p=>p.code===code)||DMC.find(p=>p.code===code);$('swapT').textContent=`Swap ${code} ${t?t.name:''}`;$('swapQ').value='';listSwap();$('swapM').classList.add('on');$('swapQ').focus()}
+function listSwap(){const t=PAL.find(p=>p.code===swapCode)||DMC.find(p=>p.code===swapCode);const q=$('swapQ').value.trim().toLowerCase();let l=PAL.map(p=>({p,d:de(t.lab,p.lab)})).filter(o=>o.p.code!==swapCode&&(!q||o.p.code.toLowerCase().includes(q)||o.p.name.toLowerCase().includes(q)));l.sort((a,b)=>a.d-b.d);const used=new Set(S.res.th.map(o=>o.t.code));$('swapL').innerHTML=l.slice(0,60).map(o=>`<button data-to="${esc(o.p.code)}"><span class="sw" style="background:${o.p.hex}"></span><span><b>${esc(o.p.code)}</b> ${esc(o.p.name)}</span><small>${used.has(o.p.code)?'in pattern · ':''}Δ${o.d.toFixed(1)}</small></button>`).join('')||'<p class="mute">No threads match.</p>'}
+
+// ---- export ----
+function keyCanvas(rows,scale=2){const rh=34,w=620,h=rh*(rows.length+1)+10;const c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const x=c.getContext('2d');x.scale(scale,scale);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#666';x.font='600 12px system-ui,sans-serif';x.textBaseline='middle';const hy=rh/2;x.fillText('Symbol',8,hy);x.fillText('DMC',100,hy);x.fillText('Name',170,hy);x.textAlign='right';x.fillText('Stitches',530,hy);x.fillText('Skeins',610,hy);
+ rows.forEach((o,i)=>{const y=rh*(i+1);x.strokeStyle='#ddd';x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();const cy=y+rh/2;x.strokeStyle='#999';x.strokeRect(10,y+5,24,24);x.fillStyle='#111';x.textAlign='center';x.font='17px system-ui,"Segoe UI Symbol",sans-serif';x.fillText(sym(o.sym),22,cy+1);x.fillStyle=o.t.hex;x.fillRect(44,y+5,40,24);x.strokeRect(44,y+5,40,24);x.fillStyle='#111';x.textAlign='left';x.font='800 14px system-ui,sans-serif';x.fillText(o.t.code,100,cy);x.font='14px system-ui,sans-serif';x.fillText(o.t.name.slice(0,40),170,cy);x.textAlign='right';x.fillText(o.n.toLocaleString(),530,cy);x.fillText(String(skeins(o.n)),610,cy)});return c}
+function fullImage(){const{W,H,th}=S.res;const cs=Math.max(8,Math.min(22,Math.floor(7000/Math.max(W,H))));const m=cs*1.8;const chart=document.createElement('canvas');chart.width=W*cs+m*2;chart.height=H*cs+m*2;const cx=chart.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,chart.width,chart.height);drawGrid(cx,{cs,mode:opt.bw?'bw':'chart',m,print:true,syms:true});const key=keyCanvas(th,Math.max(1,Math.min(3,chart.width/900)));const pad=30,title=60;const out=document.createElement('canvas');out.width=Math.max(chart.width,key.width)+pad*2;out.height=title+chart.height+key.height+pad*2;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.fillStyle='#111';o.font='800 28px system-ui,sans-serif';o.textBaseline='top';o.fillText(opt.name||'Pattern',pad,pad);o.font='15px system-ui,sans-serif';o.fillStyle='#555';o.fillText(`${W} × ${H} stitches · ${th.length} colours · ${opt.ct===28?'28 over 2':opt.ct+' count'}`,pad+4,pad+34);o.drawImage(chart,pad,pad+title);o.drawImage(key,pad,pad+title+chart.height+10);return out}
+let DL=null;if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d;if(d){$('pdf').hidden=false;$('png').hidden=false}}).catch(()=>{})}
+else{// hosted on its own (e.g. GitHub Pages): ordinary browser downloads
+ DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};$('pdf').hidden=false;$('png').hidden=false}
+const fname=ext=>(opt.name||'pattern').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,' ')+'.'+ext;
+async function save(data,ext){const note=$('saveNote');try{await DL.save({filename:fname(ext),data});note.textContent=DL&&!window.claude?'Downloaded.':'Saved.'}catch(e){note.textContent=e&&e.code==='declined'?'Save cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files. Use "Show chart image" or open the page in a browser.':'Could not save. Try "Show chart image" instead.'}}
+function loadPDF(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+async function makePDF(){const b=$('pdf');b.disabled=true;b.textContent='Building PDF…';try{await loadPDF();const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'letter',compress:true});const PW=215.9,PH=279.4,M=12,UW=PW-2*M;const{W,H,th}=S.res;
+ doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text(opt.name||'Pattern',M,M+8);doc.setFont('helvetica','normal');doc.setFontSize(11);const k=opt.ct===28?14:opt.ct;doc.text(`${W} x ${H} stitches  ·  ${th.length} colours  ·  ${(W/k).toFixed(1)} x ${(H/k).toFixed(1)} in on ${opt.ct===28?'28 over 2':opt.ct+' count'}  ·  ${opt.st} strand${opt.st>1?'s':''}`,M,M+15);
+ const pc=document.createElement('canvas');const pcs=Math.max(3,Math.floor(900/Math.max(W,H)));pc.width=W*pcs;pc.height=H*pcs;drawGrid(pc.getContext('2d'),{cs:pcs,mode:'stitch',print:true});const pw=Math.min(UW,95*W/H),ph=pw*H/W;doc.addImage(pc.toDataURL('image/png'),'PNG',M,M+20,pw,ph,undefined,'FAST');
+ let y=M+24+ph;const rmm=34*UW*.85/620;const per=Math.floor((PH-y-M)/rmm)-1;let rest=th.slice();let first=true;while(rest.length){const n=first?Math.max(1,per):Math.floor((PH-2*M)/rmm)-1;const chunk=rest.slice(0,n);rest=rest.slice(n);if(!first){doc.addPage();y=M}const kc=keyCanvas(chunk);const kw=UW*.85,kh=kw*kc.height/kc.width;doc.addImage(kc.toDataURL('image/png'),'PNG',M,y,kw,kh,undefined,'FAST');first=false}
+ const TC=50,TR=66,cs=24,mpx=40;const tilesX=Math.ceil(W/TC),tilesY=Math.ceil(H/TR);const mmPer=UW/(TC*cs+mpx*2);let page=0;
+ for(let ty=0;ty<tilesY;ty++)for(let tx=0;tx<tilesX;tx++){page++;doc.addPage();const x0=tx*TC,y0=ty*TR,x1=Math.min(W,x0+TC),y1=Math.min(H,y0+TR);const c=document.createElement('canvas');c.width=(x1-x0)*cs+mpx*2;c.height=(y1-y0)*cs+mpx*2;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);drawGrid(cx,{cs,mode:opt.bw?'bw':'chart',x0,y0,x1,y1,m:mpx,print:true,syms:true});doc.setFontSize(10);doc.setTextColor(90);doc.text(`${opt.name||'Pattern'}  ·  chart page ${page} of ${tilesX*tilesY}  ·  columns ${x0+1}-${x1}, rows ${y0+1}-${y1}`,M,M-3);doc.addImage(c.toDataURL('image/png'),'PNG',M,M,c.width*mmPer,c.height*mmPer,undefined,'FAST')}
+ await save(doc.output('blob'),'pdf')}catch(e){$('saveNote').textContent='Could not build the PDF here. Try "Show chart image".'}b.disabled=false;b.textContent='Download PDF'}
+
+// ---- wiring ----
+let tm;const regen=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.img){generate()}},120)};
+function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{S.img=im;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');if(!opt.name||opt.name==='My pattern'){opt.name=base.slice(0,60);$('pname').value=opt.name}generate();fit()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
+document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>loadFile(e.target.files[0])));
+const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
+pair('w','wn','w',10,300);pair('k','kn','k',2,60);
+$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('pname').value=opt.name;
+$('ct').addEventListener('change',e=>{opt.ct=+e.target.value;store.set('ct',opt.ct);renderStats();renderKey()});
+$('st').addEventListener('change',e=>{opt.st=+e.target.value;store.set('st',opt.st);renderKey()});
+$('clean').addEventListener('change',e=>{opt.clean=e.target.checked;store.set('clean',opt.clean);regen()});
+$('dither').addEventListener('change',e=>{opt.dither=e.target.checked;store.set('dither',opt.dither);regen()});
+$('bw').checked=opt.bw;$('bw').addEventListener('change',e=>{opt.bw=e.target.checked;store.set('bw',opt.bw)});
+$('pname').addEventListener('input',e=>{opt.name=e.target.value;store.set('name',opt.name)});
+$('src').addEventListener('change',e=>{opt.src=e.target.value;store.set('src',opt.src);buildPal();regen()});
+$('mine').addEventListener('input',e=>{opt.mine=e.target.value;store.set('mine',opt.mine);buildPal();regen()});
+$('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const l=parseCSV(t);if(!l.length){$('srcMsg').textContent='No threads found in that file. Each line needs a code and a colour.';return}S.custom=l;store.set('custom',l);buildPal();regen()})});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.syms&&S.cs<10){S.cs=10}draw()}));
+const symT=$('symT');const symUI=()=>{symT.setAttribute('aria-pressed',S.syms);symT.textContent=S.syms?'Symbols on':'Symbols off'};symUI();symT.addEventListener('click',()=>{S.syms=!S.syms;store.set('syms',S.syms);symUI();if(S.syms&&S.cs<10){S.cs=10}draw()});
+$('fit').addEventListener('click',fit);
+$('view').addEventListener('scroll',rulersSoon,{passive:true});const rro=new ResizeObserver(rulersSoon);rro.observe($('view'));
+// zoom: pinch on touch, ctrl/trackpad-pinch wheel, +/- buttons; keeps the point under the fingers in place
+const cv=$('cv');const clampCs=c=>Math.max(2,Math.min(60,c));
+function startZ(){S.cs0=S.cs;S.w0=parseFloat(cv.style.width);S.h0=parseFloat(cv.style.height)}
+function stepZ(nc,ax,ay){nc=clampCs(nc);const oldW=parseFloat(cv.style.width),oldH=parseFloat(cv.style.height);const nw=S.w0*nc/S.cs0,nh=S.h0*nc/S.cs0;const cx=(view.scrollLeft+ax)/oldW,cy=(view.scrollTop+ay)/oldH;cv.style.width=nw+'px';cv.style.height=nh+'px';view.scrollLeft=cx*nw-ax;view.scrollTop=cy*nh-ay;S.pending=nc;rulersSoon()}
+function endZ(ax,ay){if(S.pending==null)return;const nc=Math.round(S.pending*10)/10;S.pending=null;const oldW=parseFloat(cv.style.width),oldH=parseFloat(cv.style.height);const cx=(view.scrollLeft+ax)/oldW,cy=(view.scrollTop+ay)/oldH;S.cs=nc;draw();view.scrollLeft=cx*parseFloat(cv.style.width)-ax;view.scrollTop=cy*parseFloat(cv.style.height)-ay}
+let pin=null;const mid=t=>{const r=view.getBoundingClientRect();return[(t[0].clientX+t[1].clientX)/2-r.left,(t[0].clientY+t[1].clientY)/2-r.top]};const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+view.addEventListener('touchstart',e=>{if(e.touches.length===2&&S.res){e.preventDefault();startZ();pin={d:dist(e.touches),m:mid(e.touches)}}},{passive:false});
+view.addEventListener('touchmove',e=>{if(pin&&e.touches.length===2){e.preventDefault();const m=mid(e.touches);view.scrollLeft-=m[0]-pin.m[0];view.scrollTop-=m[1]-pin.m[1];pin.m=m;stepZ(S.cs0*dist(e.touches)/pin.d,m[0],m[1])}},{passive:false});
+view.addEventListener('touchend',e=>{if(pin&&e.touches.length<2){const m=pin.m;pin=null;S.noTap=Date.now();endZ(m[0],m[1])}});
+['gesturestart','gesturechange'].forEach(ev=>view.addEventListener(ev,e=>e.preventDefault()));
+let wt;view.addEventListener('wheel',e=>{if(!e.ctrlKey||!S.res)return;e.preventDefault();const r=view.getBoundingClientRect(),ax=e.clientX-r.left,ay=e.clientY-r.top;if(S.pending==null)startZ();stepZ((S.pending??S.cs)*Math.exp(-e.deltaY*.01),ax,ay);clearTimeout(wt);wt=setTimeout(()=>endZ(ax,ay),150)},{passive:false});
+const btnZ=f=>{if(!S.res)return;startZ();const ax=view.clientWidth/2,ay=view.clientHeight/2;stepZ(S.cs*f,ax,ay);endZ(ax,ay)};$('zIn').addEventListener('click',()=>btnZ(1.4));$('zOut').addEventListener('click',()=>btnZ(1/1.4));
+$('cv').addEventListener('click',e=>{if(!S.res||Date.now()-(S.noTap||0)<400)return;const r=$('cv').getBoundingClientRect();const x=Math.floor((e.clientX-r.left-S.m)/S.cs),y=Math.floor((e.clientY-r.top-S.m)/S.cs);if(x<0||y<0||x>=S.res.W||y>=S.res.H)return;S.cell=[x,y];rulersSoon();const v=S.res.grid[y*S.res.W+x];const info=$('cellInfo');if(v<0){info.textContent=`Column ${x+1}, row ${y+1}: not stitched.`;return}const o=S.res.th[v];info.textContent=`Column ${x+1}, row ${y+1}: ${o.sym}  DMC ${o.t.code} ${o.t.name}`;S.sel=S.sel===v?-1:v;draw();renderKey()});
+$('key').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.swap){openSwap(b.dataset.swap)}else if(b.dataset.skip){b.dataset.skip.split(',').forEach(c=>S.ov[c]='skip');store.set('ov',S.ov);applySwaps()}else if(b.dataset.unskip){delete S.ov[b.dataset.unskip];store.set('ov',S.ov);applySwaps()}return}const tr=e.target.closest('tr[data-r]');if(!tr)return;const r=+tr.dataset.r;S.sel=S.sel===r?-1:r;draw();renderKey()});
+$('swapQ').addEventListener('input',listSwap);
+$('swapL').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;const to=b.dataset.to;const cur=S.res.th.find(o=>o.from.includes(swapCode));(cur?cur.from:[swapCode]).forEach(c=>S.ov[c]=to);store.set('ov',S.ov);$('swapM').classList.remove('on');applySwaps()});
+$('resetSw').addEventListener('click',()=>{S.ov={};store.set('ov',{});applySwaps()});
+document.querySelectorAll('.modal').forEach(md=>md.addEventListener('click',e=>{if(e.target===md||e.target.closest('[data-close]'))md.classList.remove('on')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.on').forEach(m=>m.classList.remove('on'))});
+$('show').addEventListener('click',()=>{if(!S.res)return;$('imgOut').src=fullImage().toDataURL('image/png');$('imgM').classList.add('on')});
+$('png').addEventListener('click',()=>{if(!S.res||!DL)return;fullImage().toBlob(b=>b&&save(b,'png'),'image/png')});
+$('pdf').addEventListener('click',()=>{if(S.res&&DL)makePDF()});
+
+buildPal();S.img=samplePic();S.ov={};generate();requestAnimationFrame(fit);
+}
+</script>
+</body>
+</html>
