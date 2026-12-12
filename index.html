@@ -88,7 +88,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
     <div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="fit">Fit</button></div>
     <button class="btn" id="editB" aria-pressed="false">Edit picture</button>
     <button class="btn" id="colB" aria-pressed="false">Edit colours</button>
-    <label class="btn pri" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
+    <button class="btn pri" id="openV">Stitch view</button>
+    <label class="btn" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
   </div>
   <div class="ebar" id="ebar" hidden>
     <span class="ehint" id="eHint">Drag to move the picture. Pinch (or scroll) to resize. The pattern updates when you let go.</span>
@@ -223,6 +224,25 @@ tr.skip td{opacity:.55}
 </section>
 
 <style>
+.vpage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.vtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.vname{flex:1 1 120px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vzoom{display:flex;gap:6px}.vzoom .btn{padding:0 14px}
+#vSym[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.vmain{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+.vcanvas{position:relative;min-height:0}
+.vcanvas .vwrap{position:absolute;inset:0}.vcanvas .view{max-height:none;height:100%}
+.vside{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--card)}
+.vinfo{padding:10px 12px;font-size:14px;border-bottom:1px solid var(--line);min-height:44px}
+.vkey{overflow:auto;padding:8px;display:grid;gap:6px;align-content:start}
+.chip{display:grid;grid-template-columns:30px 26px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:44px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:start}
+.chip.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.chip .sw{width:26px;height:26px}.chip .sym{width:30px;height:30px}
+.chip b{display:block;font-size:15px}.chip small{display:block;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .cn{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+@media(max-width:760px){#vIn,#vOut{display:none}.vtop{gap:6px}.vname{flex-basis:calc(100% - 110px)}.vmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.vside{border-left:0;border-top:1px solid var(--line)}
+ .vinfo{min-height:0;padding:6px 10px}.vkey{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;overflow-y:hidden;padding:8px 10px 10px;scroll-snap-type:x proximity}
+ .chip{grid-template-columns:30px 22px auto;scroll-snap-align:start}.chip small,.chip .cn{display:none}.chip .sw{width:22px;height:22px}}
 .modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:10}
 .modal.on{display:grid}
 .mbox{background:var(--card);border-radius:16px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
@@ -242,6 +262,22 @@ tr.skip td{opacity:.55}
   <div class="mhead"><h3 id="swapT">Swap thread</h3><button class="btn" data-close>Close</button></div>
   <div class="mbody"><input id="swapQ" class="txt" placeholder="Search number or name" aria-label="Search threads"><p class="mute" style="font-size:13px;margin:8px 0">Closest matches first.</p><div class="tlist" id="swapL"></div></div>
 </div></div>
+<div class="vpage" id="vpage" hidden>
+  <div class="vtop">
+    <button class="btn" id="vBack" aria-label="Back to editing">← Edit</button>
+    <b class="vname" id="vName"></b>
+    <div class="seg" role="group" aria-label="View"><button data-vmode="chart" aria-pressed="true">Pixels</button><button data-vmode="stitch" aria-pressed="false">Stitches</button></div>
+    <button class="btn" id="vSym" aria-pressed="true">Symbols</button>
+    <div class="vzoom"><button class="btn" id="vOut" aria-label="Zoom out">−</button><button class="btn" id="vIn" aria-label="Zoom in">+</button><button class="btn" id="vFit">Fit</button></div>
+  </div>
+  <div class="vmain">
+    <div class="vcanvas" id="vcanvas"></div>
+    <div class="vside">
+      <div class="vinfo" id="vInfo"></div>
+      <div class="vkey" id="vkey" role="list" aria-label="Thread key"></div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="stM" role="dialog" aria-modal="true" aria-labelledby="stT"><div class="mbox">
   <div class="mhead"><h3 id="stT">Change stitch</h3><button class="btn" data-close>Close</button></div>
   <div class="mbody"><div class="tlist" id="stL"></div></div>
@@ -348,11 +384,11 @@ function rulers(){const rx=$('rx'),ry=$('ry'),view=$('view');if(!S.res||!S.lw){r
  y.fillStyle=line;y.fillRect(RUL-1,0,1,vh)}
 let rq=0;const rulersSoon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;rulers()})};
 function drawPreview(c,cs,m,W,H){c.fillStyle=getComputedStyle($('view')).backgroundColor;c.fillRect(0,0,W*cs+2*m,H*cs+2*m);c.fillStyle='#fff';c.fillRect(m,m,W*cs,H*cs);c.save();c.beginPath();c.rect(m,m,W*cs,H*cs);c.clip();paint(c,cs,m,m,W,H);c.restore();if(cs>=5){c.strokeStyle='rgba(0,0,0,.15)';c.lineWidth=1;c.beginPath();for(let x=0;x<=W;x++){const X=Math.round(m+x*cs)+.5;c.moveTo(X,m);c.lineTo(X,m+H*cs)}for(let y=0;y<=H;y++){const Y=Math.round(m+y*cs)+.5;c.moveTo(m,Y);c.lineTo(m+W*cs,Y)}c.stroke()}c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.5;c.beginPath();for(let x=0;x<=W;x+=10){c.moveTo(m+x*cs,m);c.lineTo(m+x*cs,m+H*cs)}for(let y=0;y<=H;y+=10){c.moveTo(m,m+y*cs);c.lineTo(m+W*cs,m+y*cs)}c.stroke()}
-function fit(){if(!S.res)return;const v=$('view');const vh=Math.min(innerHeight*.68,680);const cs=Math.min((v.clientWidth-44)/S.res.W,(vh-44)/S.res.H);S.cs=Math.max(2,Math.min(60,cs));draw()}
+function fit(){if(!S.res)return;const v=$('view');const vh=S.viewer?v.clientHeight:Math.min(innerHeight*.68,680);const cs=Math.min((v.clientWidth-44)/S.res.W,(vh-44)/S.res.H);S.cs=Math.max(2,Math.min(60,cs));draw()}
 
 // ---- key + stats ----
 function skeins(n){const cell=25.4/opt.ct*(opt.ct===28?2:1);const per=(2*Math.SQRT2+2)*cell*1.35;const skeinLen=8000*6/opt.st;return Math.max(1,Math.ceil(n*per/skeinLen))}
-function renderKey(){const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
+function renderKey(){if(S.viewer)renderChips();const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
  const sk=skipped.map(o=>`<tr class="skip"><td></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}</td><td>${esc(o.t.name)} <small class="mute">(not stitched)</small></td><td class="n">${o.n.toLocaleString()}</td><td class="n">0</td><td><div class="acts"><button data-unskip="${esc(o.t.code)}">Stitch it</button></div></td></tr>`);
  $('key').innerHTML=rows.join('')+sk.join('');$('resetSw').hidden=!Object.keys(S.ov).length}
 function renderStats(){const{W,H,th}=S.res;const k=opt.ct===28?14:opt.ct;const n=th.reduce((s,o)=>s+o.n,0);const win=(W/k),hin=(H/k);$('stats').innerHTML=`<span><b>${W} × ${H}</b> stitches</span><span><b>${win.toFixed(1)} × ${hin.toFixed(1)} in</b> (${(win*2.54).toFixed(1)} × ${(hin*2.54).toFixed(1)} cm) on ${opt.ct===28?'28 over 2':opt.ct+' count'}</span><span><b>${th.length}</b> colours</span><span><b>${n.toLocaleString()}</b> stitches</span>`;if(document.activeElement!==$('hn'))$('hn').value=H;if(document.activeElement!==$('wn'))$('w').value=$('wn').value=W}
@@ -381,7 +417,7 @@ async function makePDF(){const b=$('pdf');b.disabled=true;b.textContent='Buildin
 
 // ---- wiring ----
 let tm;const regen=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.img){generate()}},120)};
-function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(S.edit)setEdit(false);S.edits.clear();S.snap=null;S.snapSug=null;S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit();suggestSnap()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
+function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(S.edit)setEdit(false);S.edits.clear();S.snap=null;S.snapSug=null;S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();store.set('last',S.pid);S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit();suggestSnap()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
 document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadFile(f)}));
 const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
@@ -412,7 +448,7 @@ view.addEventListener('touchend',e=>{if(pin&&e.touches.length<2){const m=pin.m;p
 ['gesturestart','gesturechange'].forEach(ev=>view.addEventListener(ev,e=>e.preventDefault()));
 let wt;view.addEventListener('wheel',e=>{if(S.edit&&S.res){editWheel(e);return}if(!e.ctrlKey||!S.res)return;e.preventDefault();const r=view.getBoundingClientRect(),ax=e.clientX-r.left,ay=e.clientY-r.top;if(S.pending==null)startZ();stepZ((S.pending??S.cs)*Math.exp(-e.deltaY*.01),ax,ay);clearTimeout(wt);wt=setTimeout(()=>endZ(ax,ay),150)},{passive:false});
 const btnZ=f=>{if(!S.res)return;startZ();const ax=view.clientWidth/2,ay=view.clientHeight/2;stepZ(S.cs*f,ax,ay);endZ(ax,ay)};$('zIn').addEventListener('click',()=>btnZ(1.4));$('zOut').addEventListener('click',()=>btnZ(1/1.4));
-$('cv').addEventListener('click',e=>{if(S.edit||!S.res||Date.now()<(S.noTap||0)+400)return;if(S.colEdit){openStitch(e.clientX,e.clientY);return}const r=$('cv').getBoundingClientRect();const x=Math.floor((e.clientX-r.left-S.m)/S.cs),y=Math.floor((e.clientY-r.top-S.m)/S.cs);if(x<0||y<0||x>=S.res.W||y>=S.res.H)return;S.cell=[x,y];rulersSoon();const v=S.res.grid[y*S.res.W+x];const info=$('cellInfo');if(v<0){info.textContent=`Column ${x+1}, row ${y+1}: not stitched.`;return}const o=S.res.th[v];info.textContent=`Column ${x+1}, row ${y+1}: ${o.sym}  DMC ${o.t.code} ${o.t.name}`;S.sel=S.sel===v?-1:v;draw();renderKey()});
+$('cv').addEventListener('click',e=>{if(S.edit||!S.res||Date.now()<(S.noTap||0)+400)return;if(S.colEdit){openStitch(e.clientX,e.clientY);return}const r=$('cv').getBoundingClientRect();const x=Math.floor((e.clientX-r.left-S.m)/S.cs),y=Math.floor((e.clientY-r.top-S.m)/S.cs);if(x<0||y<0||x>=S.res.W||y>=S.res.H)return;S.cell=[x,y];rulersSoon();const v=S.res.grid[y*S.res.W+x];const info=S.viewer?$('vInfo'):$('cellInfo');if(v<0){info.textContent=`Column ${x+1}, row ${y+1}: not stitched.`;return}const o=S.res.th[v];info.textContent=`Column ${x+1}, row ${y+1}: ${o.sym}  DMC ${o.t.code} ${o.t.name}`;S.sel=S.sel===v?-1:v;draw();renderKey()});
 $('key').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(b.dataset.swap){openSwap(b.dataset.swap)}else if(b.dataset.skip){b.dataset.skip.split(',').forEach(c=>S.ov[c]='skip');store.set('ov',S.ov);applySwaps()}else if(b.dataset.unskip){delete S.ov[b.dataset.unskip];store.set('ov',S.ov);applySwaps()}return}const tr=e.target.closest('tr[data-r]');if(!tr)return;const r=+tr.dataset.r;S.sel=S.sel===r?-1:r;draw();renderKey()});
 $('swapQ').addEventListener('input',listSwap);
 $('swapL').addEventListener('click',e=>{const b=e.target.closest('button[data-to]');if(!b)return;const to=b.dataset.to;const cur=S.res.th.find(o=>o.from.includes(swapCode));(cur?cur.from:[swapCode]).forEach(c=>S.ov[c]=to);store.set('ov',S.ov);$('swapM').classList.remove('on');applySwaps()});
@@ -503,6 +539,24 @@ const lpGuard=()=>false;
 function setColEdit(on){S.colEdit=on;if(on&&S.edit)setEdit(false);$('cbar').hidden=!on;$('colB').setAttribute('aria-pressed',on);$('colB').textContent=on?'Editing colours…':'Edit colours';view.classList.toggle('coloring',on);$('cellInfo').textContent=on?'Tap a square to change its thread.':'Tap a square to see its thread. Pinch to zoom.'}
 $('colB').addEventListener('click',()=>setColEdit(!S.colEdit));$('cDone').addEventListener('click',()=>setColEdit(false));
 
+// ---- stitch view: a quiet full-screen page for stitching from the pattern ----
+const vwrap=document.querySelector('.vwrap'),vHome=vwrap.parentNode,vNext=vwrap.nextSibling;
+const V={mode:store.get('vmode','chart'),syms:store.get('vsyms',true)};
+function vInfoText(){const o=S.sel>=0&&S.res?S.res.th[S.sel]:null;$('vInfo').textContent=o?`${o.sym}  DMC ${o.t.code} ${o.t.name} · ${o.n.toLocaleString()} stitches`:'Tap a thread or a square to highlight it.'}
+function renderChips(){if(!S.res)return;$('vkey').innerHTML=S.res.th.map((o,r)=>`<button class="chip${S.sel===r?' on':''}" data-r="${r}" role="listitem"><span class="sym">${esc(sym(o.sym))}</span><span class="sw" style="background:${o.t.hex}"></span><span><b>${esc(o.t.code)}</b><small>${esc(o.t.name)}</small></span><span class="cn">${o.n.toLocaleString()}</span></button>`).join('')}
+function vUI(){document.querySelectorAll('[data-vmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vmode===S.mode));$('vSym').setAttribute('aria-pressed',S.syms)}
+function openViewer(){if(S.viewer||!S.res)return;if(S.edit)setEdit(false);if(S.colEdit)setColEdit(false);S.viewer=true;S.saved={mode:S.mode,syms:S.syms};S.mode=V.mode;S.syms=V.syms;$('vName').textContent=opt.name||'Pattern';$('vcanvas').appendChild(vwrap);$('vpage').hidden=false;document.body.style.overflow='hidden';S.sel=-1;vUI();renderChips();vInfoText();requestAnimationFrame(()=>{fit();if(S.syms&&S.cs<10){S.cs=10;draw()}})}
+function closeViewer(){if(!S.viewer)return;S.viewer=false;V.mode=S.mode;V.syms=S.syms;store.set('vmode',V.mode);store.set('vsyms',V.syms);S.mode=S.saved.mode;S.syms=S.saved.syms;vHome.insertBefore(vwrap,vNext);$('vpage').hidden=true;document.body.style.overflow='';document.querySelectorAll('.seg button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===S.mode));symUI();S.sel=-1;renderKey();requestAnimationFrame(fit)}
+$('openV').addEventListener('click',()=>{if(location.hash!=='#stitch')location.hash='stitch';else openViewer()});
+$('vBack').addEventListener('click',()=>{if(location.hash==='#stitch')history.back();else closeViewer()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#stitch')openViewer();else closeViewer()});
+document.querySelectorAll('[data-vmode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.vmode;vUI();draw()}));
+$('vSym').addEventListener('click',()=>{S.syms=!S.syms;vUI();if(S.syms&&S.cs<10)S.cs=10;draw()});
+$('vIn').addEventListener('click',()=>$('zIn').click());$('vOut').addEventListener('click',()=>$('zOut').click());$('vFit').addEventListener('click',fit);
+$('vkey').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const r=+b.dataset.r;S.sel=S.sel===r?-1:r;draw();renderChips();vInfoText();const c=$('vkey').querySelector('.chip.on');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})});
+// a tapped square selects its thread; keep the key and info in step
+$('cv').addEventListener('click',()=>{if(!S.viewer)return;requestAnimationFrame(()=>{renderChips();const c=$('vkey').querySelector('.chip.on');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})})});
+
 // ---- saving and opening patterns ----
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function shrink(im,png){const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}
@@ -512,8 +566,8 @@ const OPTK=['w','h','autoH','k','ct','st','clean','dither','src','mine','bw'];
 function thumb(){const{W,H}=S.res,cs=Math.max(1,Math.floor(112/Math.max(W,H)));const c=document.createElement('canvas');c.width=W*cs;c.height=H*cs;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const{grid,th}=S.res;for(let i=0;i<grid.length;i++){const v=grid[i];if(v<0)continue;x.fillStyle=th[v].t.hex;x.fillRect((i%W)*cs,Math.floor(i/W)*cs,cs,cs)}return c.toDataURL('image/png')}
 function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip,snap:S.snap||null},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,edits:[...S.edits],base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
 function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('bw').checked=opt.bw;$('pname').value=opt.name}
-function restore(d){if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
- S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.edits=new Map((d.edits||[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])).map(e=>[e[0],String(e[1])]));S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2]))),sig:sigOf()};if(S.edit)setEdit(false);applySwaps();fit();view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
+function restore(d,quiet){store.set('last',d&&d.id);if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
+ S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.edits=new Map((d.edits||[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])).map(e=>[e[0],String(e[1])]));S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2]))),sig:sigOf()};if(S.edit)setEdit(false);applySwaps();fit();if(!quiet&&!S.viewer)view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
 // on-device list (IndexedDB)
 const DB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('stitchmaker',1);r.onupgradeneeded=()=>r.result.createObjectStore('patterns',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
  async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('patterns',mode),r=fn(t.objectStore('patterns'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
@@ -528,6 +582,7 @@ $('plist').addEventListener('click',async e=>{const it=e.target.closest('.pitem'
 $('saveFile').addEventListener('click',()=>{if(!S.res||!DL)return;if(!S.imgData&&S.img)S.imgData=shrink(S.img,true);save(JSON.stringify(snapshot()),'stitchmaker.json')});
 $('openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.id)d.id=newId();restore(d)}catch(_){$('pmsg').textContent='That file isn’t a StitchMaker pattern.'}})});
 listPatterns();
+(async()=>{try{const l=await DB.all();if(l.length){const last=store.get('last',null);const d=l.find(p=>p.id===last)||l.sort((a,b)=>b.updated-a.updated)[0];restore(d,true);setTimeout(()=>{if(location.hash==='#stitch')openViewer()},300);return}}catch(_){}if(location.hash==='#stitch')openViewer()})();
 
 buildPal();S.img=samplePic();S.ov={};generate();requestAnimationFrame(fit);
 }
