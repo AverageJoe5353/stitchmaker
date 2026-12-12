@@ -17,6 +17,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f8f3ea,#1b1612);--card:light-dark(#fffdf8,#251e18);--ink:light-dark(#3b2a1e,#efe6da);--mute:light-dark(#7a6656,#b8a693);--line:light-dark(#e3d7c4,#45392d);--acc:light-dark(#2f6b3f,#86c99a);--accink:light-dark(#fff,#13251a);--aida:light-dark(#f1e9da,#2b231c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -129,8 +130,28 @@ textarea{min-height:90px;resize:vertical}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 #srcMsg{font-size:13px;color:var(--mute)}
+.plist{display:grid;gap:8px;max-height:340px;overflow:auto}
+.pitem{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.pitem.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.pitem img{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff;image-rendering:pixelated}
+.pitem b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pitem small{color:var(--mute);font-size:13px}
+.pitem .acts{display:flex;gap:6px}
+.pitem .acts button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.pitem .acts button.warn{background:#a33a2a;border-color:#a33a2a;color:#fff}
+.pempty{font-size:14px;color:var(--mute)}
 </style>
 <aside class="side">
+  <div class="panel box">
+    <h2>My patterns</h2>
+    <div class="plist" id="plist"></div>
+    <div class="btns">
+      <button class="btn" id="saveFile" hidden>Save as file</button>
+      <label class="btn" style="position:relative;display:inline-grid;place-items:center">Open file<input id="openFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a pattern file"></label>
+    </div>
+    <small class="mute" id="pmsg">Patterns save automatically on this device. Save as a file to back one up or open it on another device.</small>
+  </div>
+
   <div class="panel box">
     <label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
     <label class="f"><span>Pattern name</span><input id="pname" class="txt" value="My pattern"></label>
@@ -271,7 +292,7 @@ function applySwaps(){const{W,H,grid,ch}=S.base;const th=[],idx=new Map();const 
  for(let i=0;i<grid.length;i++){const j=grid[i];if(j<0)continue;const t=ch[j];if(skip.has(t.code))continue;const o=S.ov[t.code];const code=o&&o!=='skip'?(PAL.find(p=>p.code===o)||DMC.find(p=>p.code===o)||t).code:t.code;const q=idx.get(code);g[i]=q;th[q].n++}
  const skipped=ch.filter(t=>skip.has(t.code)).map(t=>({t,n:0,skip:true,from:[t.code]}));for(let i=0;i<grid.length;i++){const j=grid[i];if(j>=0&&skip.has(ch[j].code))skipped.find(s=>s.t.code===ch[j].code).n++}
  const live=th.map((o,q)=>({...o,q})).filter(o=>o.n>0).sort((a,b)=>b.n-a.n);const remap=new Int16Array(th.length).fill(-1);live.forEach((o,r)=>{remap[o.q]=r;o.sym=SYMS[r%SYMS.length]});for(let i=0;i<g.length;i++)if(g[i]>=0)g[i]=remap[g[i]];
- S.res={W,H,grid:g,th:live,skipped};S.sel=-1;S.cell=null;draw();renderKey();renderStats()}
+ S.res={W,H,grid:g,th:live,skipped};S.sel=-1;S.cell=null;draw();renderKey();renderStats();autosave()}
 
 // ---- drawing ----
 // draw a glyph centred on (cx,cy) by its real ink bounds, so every symbol sits in the middle of its square on any font
@@ -327,9 +348,9 @@ function listSwap(){const t=PAL.find(p=>p.code===swapCode)||DMC.find(p=>p.code==
 function keyCanvas(rows,scale=2){const rh=34,w=620,h=rh*(rows.length+1)+10;const c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const x=c.getContext('2d');x.scale(scale,scale);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#666';x.font='600 12px system-ui,sans-serif';x.textBaseline='middle';const hy=rh/2;x.fillText('Symbol',8,hy);x.fillText('DMC',100,hy);x.fillText('Name',170,hy);x.textAlign='right';x.fillText('Stitches',530,hy);x.fillText('Skeins',610,hy);
  rows.forEach((o,i)=>{const y=rh*(i+1);x.strokeStyle='#ddd';x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();const cy=y+rh/2;x.strokeStyle='#999';x.strokeRect(10,y+5,24,24);x.fillStyle='#111';x.textAlign='center';x.font='17px system-ui,"Segoe UI Symbol",sans-serif';glyph(x,sym(o.sym),22,y+17);x.fillStyle=o.t.hex;x.fillRect(44,y+5,40,24);x.strokeRect(44,y+5,40,24);x.fillStyle='#111';x.textAlign='left';x.font='800 14px system-ui,sans-serif';x.fillText(o.t.code,100,cy);x.font='14px system-ui,sans-serif';x.fillText(o.t.name.slice(0,40),170,cy);x.textAlign='right';x.fillText(o.n.toLocaleString(),530,cy);x.fillText(String(skeins(o.n)),610,cy)});return c}
 function fullImage(){const{W,H,th}=S.res;const cs=Math.max(8,Math.min(22,Math.floor(7000/Math.max(W,H))));const m=cs*1.8;const chart=document.createElement('canvas');chart.width=W*cs+m*2;chart.height=H*cs+m*2;const cx=chart.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,chart.width,chart.height);drawGrid(cx,{cs,mode:opt.bw?'bw':'chart',m,print:true,syms:true});const key=keyCanvas(th,Math.max(1,Math.min(3,chart.width/900)));const pad=30,title=60;const out=document.createElement('canvas');out.width=Math.max(chart.width,key.width)+pad*2;out.height=title+chart.height+key.height+pad*2;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.fillStyle='#111';o.font='800 28px system-ui,sans-serif';o.textBaseline='top';o.fillText(opt.name||'Pattern',pad,pad);o.font='15px system-ui,sans-serif';o.fillStyle='#555';o.fillText(`${W} × ${H} stitches · ${th.length} colours · ${opt.ct===28?'28 over 2':opt.ct+' count'}`,pad+4,pad+34);o.drawImage(chart,pad,pad+title);o.drawImage(key,pad,pad+title+chart.height+10);return out}
-let DL=null;if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d;if(d){$('pdf').hidden=false;$('png').hidden=false}}).catch(()=>{})}
+let DL=null;if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d;if(d){$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false}}).catch(()=>{})}
 else{// hosted on its own (e.g. GitHub Pages): ordinary browser downloads
- DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};$('pdf').hidden=false;$('png').hidden=false}
+ DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false}
 const fname=ext=>(opt.name||'pattern').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,' ')+'.'+ext;
 async function save(data,ext){const note=$('saveNote');try{await DL.save({filename:fname(ext),data});note.textContent=DL&&!window.claude?'Downloaded.':'Saved.'}catch(e){note.textContent=e&&e.code==='declined'?'Save cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files. Use "Show chart image" or open the page in a browser.':'Could not save. Try "Show chart image" instead.'}}
 function loadPDF(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -343,7 +364,7 @@ async function makePDF(){const b=$('pdf');b.disabled=true;b.textContent='Buildin
 
 // ---- wiring ----
 let tm;const regen=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.img){generate()}},120)};
-function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{S.img=im;S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');if(!opt.name||opt.name==='My pattern'){opt.name=base.slice(0,60);$('pname').value=opt.name}generate();fit()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
+function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
 document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>loadFile(e.target.files[0])));
 const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
@@ -354,7 +375,7 @@ $('st').addEventListener('change',e=>{opt.st=+e.target.value;store.set('st',opt.
 $('clean').addEventListener('change',e=>{opt.clean=e.target.checked;store.set('clean',opt.clean);regen()});
 $('dither').addEventListener('change',e=>{opt.dither=e.target.checked;store.set('dither',opt.dither);regen()});
 $('bw').checked=opt.bw;$('bw').addEventListener('change',e=>{opt.bw=e.target.checked;store.set('bw',opt.bw)});
-$('pname').addEventListener('input',e=>{opt.name=e.target.value;store.set('name',opt.name)});
+$('pname').addEventListener('input',e=>{opt.name=e.target.value;store.set('name',opt.name);autosave()});
 $('src').addEventListener('change',e=>{opt.src=e.target.value;store.set('src',opt.src);buildPal();regen()});
 $('mine').addEventListener('input',e=>{opt.mine=e.target.value;store.set('mine',opt.mine);buildPal();regen()});
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const l=parseCSV(t);if(!l.length){$('srcMsg').textContent='No threads found in that file. Each line needs a code and a colour.';return}S.custom=l;store.set('custom',l);buildPal();regen()})});
@@ -409,6 +430,32 @@ $('eKeep').addEventListener('change',e=>{S.keep=e.target.checked});
 $('hn').value=opt.h;$('hAuto').checked=opt.autoH;
 $('hn').addEventListener('change',e=>{opt.h=Math.max(5,Math.min(300,+e.target.value||60));e.target.value=opt.h;opt.autoH=false;$('hAuto').checked=false;store.set('h',opt.h);store.set('autoH',false);regen()});
 $('hAuto').addEventListener('change',e=>{opt.autoH=e.target.checked;if(!opt.autoH&&S.res){opt.h=S.res.H;store.set('h',opt.h)}store.set('autoH',opt.autoH);regen()});
+
+// ---- saving and opening patterns ----
+const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function shrink(im,png){const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}
+function enc(a){const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+function dec(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Int16Array(u.buffer)}
+const OPTK=['w','h','autoH','k','ct','st','clean','dither','src','mine','bw'];
+function thumb(){const{W,H}=S.res,cs=Math.max(1,Math.floor(112/Math.max(W,H)));const c=document.createElement('canvas');c.width=W*cs;c.height=H*cs;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const{grid,th}=S.res;for(let i=0;i<grid.length;i++){const v=grid[i];if(v<0)continue;x.fillStyle=th[v].t.hex;x.fillRect((i%W)*cs,Math.floor(i/W)*cs,cs,cs)}return c.toDataURL('image/png')}
+function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
+function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('bw').checked=opt.bw;$('pname').value=opt.name}
+function restore(d){if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
+ S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2])))};if(S.edit)setEdit(false);applySwaps();fit();view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
+// on-device list (IndexedDB)
+const DB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('stitchmaker',1);r.onupgradeneeded=()=>r.result.createObjectStore('patterns',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('patterns',mode),r=fn(t.objectStore('patterns'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
+ put(v){return this.run('readwrite',s=>s.put(v))},del(id){return this.run('readwrite',s=>s.delete(id))},all(){return this.run('readonly',s=>s.getAll())},get(id){return this.run('readonly',s=>s.get(id))}};
+let ast;function autosave(){if(S.sample||!S.pid||!S.res||!S.imgData)return;clearTimeout(ast);ast=setTimeout(async()=>{try{await DB.put(snapshot());listPatterns()}catch(e){$('pmsg').textContent='This browser can’t keep patterns on the device. Use Save as file instead.'}},800)}
+const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
+async function listPatterns(){let l=[];try{l=await DB.all()}catch(e){$('plist').innerHTML='<p class="pempty">Saved patterns aren’t available in this browser.</p>';return}l.sort((a,b)=>b.updated-a.updated);
+ $('plist').innerHTML=l.length?l.map(p=>`<div class="pitem${p.id===S.pid?' cur':''}" data-id="${esc(p.id)}"><img alt="" src="${/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.thumb||'')?p.thumb:''}"><div><b>${esc(p.name)}</b><small>${p.size?esc(p.size[0]+' × '+p.size[1]):''}${p.colours?' · '+esc(p.colours)+' colours':''} · ${esc(when(p.updated))}</small></div><div class="acts">${p.id===S.pid?'':'<button data-open>Open</button>'}<button data-del>Delete</button></div></div>`).join(''):'<p class="pempty">No saved patterns yet. Choose a picture and it will appear here.</p>'}
+$('plist').addEventListener('click',async e=>{const it=e.target.closest('.pitem');if(!it)return;const id=it.dataset.id;const b=e.target.closest('button');
+ if(b&&b.hasAttribute('data-del')){if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Tap again';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.textContent='Delete'}},3000);return}await DB.del(id);if(id===S.pid)S.pid=newId();listPatterns();return}
+ if((b&&b.hasAttribute('data-open'))||(!b&&id!==S.pid)){try{restore(await DB.get(id))}catch(_){$('pmsg').textContent='That pattern could not be opened.'}}});
+$('saveFile').addEventListener('click',()=>{if(!S.res||!DL)return;if(!S.imgData&&S.img)S.imgData=shrink(S.img,true);save(JSON.stringify(snapshot()),'stitchmaker.json')});
+$('openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.id)d.id=newId();restore(d)}catch(_){$('pmsg').textContent='That file isn’t a StitchMaker pattern.'}})});
+listPatterns();
 
 buildPal();S.img=samplePic();S.ov={};generate();requestAnimationFrame(fit);
 }
