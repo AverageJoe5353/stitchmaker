@@ -32,19 +32,12 @@ input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 </style>
 </head>
 <body>
-
 <style>
 header{padding:20px max(4vw,16px) 12px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),repeating-linear-gradient(0deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),var(--aida)}
 header h1{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.02em}
 header h1 i{font-style:normal;color:var(--acc)}
 header p{margin:0 0 4px;color:var(--mute);max-width:52ch}
-</style>
-<header>
-  <h1>Stitch<i>Maker</i></h1>
-  <p>Turn any picture into a cross stitch chart, matched to DMC thread.</p>
-</header>
 
-<style>
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;gap:20px;padding:20px max(4vw,16px);max-width:1440px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px}
@@ -76,51 +69,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;ga
 .view.editing{overflow:hidden;touch-action:none;cursor:grab}
 #cellInfo{padding:0 14px 10px;font-size:14px;min-height:1.5em}
 .sample{font-size:13px;color:var(--mute);padding:0 14px 10px}
-</style>
-<main>
-<section class="panel" aria-label="Pattern">
-  <div class="bar">
-    <div class="seg" role="group" aria-label="View">
-      <button data-mode="stitch" aria-pressed="true">Stitches</button>
-      <button data-mode="chart" aria-pressed="false">Pixels</button>
-    </div>
-    <button class="btn" id="symT" aria-pressed="true">Symbols on</button>
-    <div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="fit">Fit</button></div>
-    <button class="btn" id="editB" aria-pressed="false">Edit picture</button>
-    <button class="btn" id="colB" aria-pressed="false">Edit colours</button>
-    <button class="btn pri" id="openV">Stitch view</button>
-    <label class="btn" style="position:relative;display:inline-grid;place-items:center">New picture<input type="file" accept="image/*" data-file style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a picture"></label>
-  </div>
-  <div class="ebar" id="ebar" hidden>
-    <span class="ehint" id="eHint">Drag to move the picture. Pinch (or scroll) to resize. The pattern updates when you let go.</span>
-    <div class="btns">
-      <button class="btn" id="eRot">↻ Rotate</button>
-      <button class="btn" id="eFlip">⇋ Flip</button>
-      <button class="btn" id="eFit">Fit picture</button>
-      <button class="btn" id="eFill">Fill grid</button>
-      <button class="btn" id="eReset">Reset</button>
-      <button class="btn" id="eSnap">Match stitches in picture</button>
-      <span class="nudge" role="group" aria-label="Move one stitch"><button class="btn" data-n="-1,0" aria-label="Move left">←</button><button class="btn" data-n="0,-1" aria-label="Move up">↑</button><button class="btn" data-n="0,1" aria-label="Move down">↓</button><button class="btn" data-n="1,0" aria-label="Move right">→</button></span>
-    </div>
-    <div class="btns" style="align-items:center;justify-content:space-between">
-      <label class="chk"><input id="eKeep" type="checkbox" checked><span>Keep current threads while moving</span></label>
-      <button class="btn pri" id="eDone">Done</button>
-    </div>
-  </div>
-  <div class="snapbar cbar" id="cbar" hidden><span>Tap any square to change its thread or leave it empty.</span><div class="btns"><button class="btn pri" id="cDone">Done</button></div></div>
-  <div class="snapbar" id="snapbar" hidden><span id="snapMsg"></span><div class="btns"><button class="btn pri" id="snapYes">Match its stitches</button><button class="btn" id="snapNo">No thanks</button></div></div>
-  <div class="vwrap"><div class="view" id="view"><canvas id="cv"></canvas><div class="drop">Drop picture here</div></div><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><div class="rc" aria-hidden="true"></div></div>
-  <div class="gctl">
-    <div class="f"><span>Width</span><div class="row"><input id="w" type="range" min="20" max="250" value="80" aria-label="Width in stitches"><input id="wn" class="num" type="number" min="10" max="300" value="80" aria-label="Width in stitches"></div></div>
-    <div class="f"><span>Height</span><div class="row"><input id="hn" class="num" type="number" min="5" max="300" value="60" aria-label="Height in stitches"><label class="chk"><input id="hAuto" type="checkbox" checked><span>Match picture</span></label></div></div>
-    <div class="f"><span>Most colours</span><div class="row"><input id="k" type="range" min="2" max="60" value="16" aria-label="Most colours"><input id="kn" class="num" type="number" min="2" max="60" value="16" aria-label="Most colours"></div></div>
-  </div>
-  <div class="stats" id="stats"></div>
-  <div id="cellInfo" class="mute">Tap a square to see its thread. Pinch to zoom.</div>
-  <div class="sample" id="sampleNote">Showing a sample picture. Upload your own to make a real pattern.</div>
-</section>
 
-<style>
 .side{display:flex;flex-direction:column;gap:16px}
 .box{padding:16px;display:grid;gap:14px}
 .box h2{font-size:18px}
@@ -145,62 +94,11 @@ textarea{min-height:90px;resize:vertical}
 .pitem img{width:56px;height:56px;object-fit:contain;border-radius:8px;background:#fff;image-rendering:pixelated}
 .pitem b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pitem small{color:var(--mute);font-size:13px}
-.pitem .acts{display:flex;gap:6px}
+.pitem .acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:end}
 .pitem .acts button{min-height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
 .pitem .acts button.warn{background:#a33a2a;border-color:#a33a2a;color:#fff}
 .pempty{font-size:14px;color:var(--mute)}
-</style>
-<aside class="side">
-  <div class="panel box">
-    <h2>My patterns</h2>
-    <div class="plist" id="plist"></div>
-    <div class="btns">
-      <button class="btn" id="saveFile" hidden>Save as file</button>
-      <label class="btn" style="position:relative;display:inline-grid;place-items:center">Open file<input id="openFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a pattern file"></label>
-    </div>
-    <small class="mute" id="pmsg">Patterns save automatically on this device. Save as a file to back one up or open it on another device.</small>
-  </div>
 
-  <div class="panel box">
-    <label class="upload">Choose a picture<input id="file" type="file" accept="image/*"></label>
-    <label class="f"><span>Pattern name</span><input id="pname" class="txt" value="My pattern"></label>
-    <div class="two">
-      <label class="f"><span>Fabric</span><select id="ct"><option value="11">11 count</option><option value="14" selected>14 count</option><option value="16">16 count</option><option value="18">18 count</option><option value="22">22 count</option><option value="28">28 over 2</option></select></label>
-      <label class="f"><span>Strands</span><select id="st"><option>1</option><option selected>2</option><option>3</option></select></label>
-    </div>
-    <label class="chk"><input id="clean" type="checkbox" checked><span>Tidy stray single stitches</span></label>
-    <label class="chk"><input id="dither" type="checkbox"><span>Blend colours (dithering), better for photos, more confetti</span></label>
-  </div>
-
-  <div class="panel box">
-    <h2>Threads to use</h2>
-    <select id="src" aria-label="Thread source">
-      <option value="all">All DMC colours (489)</option>
-      <option value="mine">Only threads I own (My threads)</option>
-      <option value="custom">My own thread list (CSV)</option>
-    </select>
-    <div class="f" id="mineBox" hidden><small>Patterns use only threads marked as owned in My threads.</small></div>
-    <div class="f" id="csvBox" hidden><span>Import a thread list</span>
-      <label class="upload">Choose CSV file<input id="csv" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
-      <small>One thread per line: code, name, hex colour (like <code>#C72B3B</code>) or R, G, B.</small></div>
-    <div id="srcMsg"></div>
-    <button class="btn" id="invOpen">My threads</button>
-  </div>
-
-  <div class="panel box">
-    <h2>Save pattern</h2>
-    <div class="btns">
-      <button class="btn pri" id="pdf" hidden>Download PDF</button>
-      <button class="btn" id="png" hidden>Download PNG</button>
-      <button class="btn" id="show">Show chart image</button>
-    </div>
-    <label class="chk"><input id="bw" type="checkbox"><span>Black and white chart (saves ink)</span></label>
-    <small class="mute" id="saveNote">The PDF has a cover page with the key, then the chart split into printable pages.</small>
-  </div>
-</aside>
-</main>
-
-<style>
 .keyband{padding:0 max(4vw,16px) 40px;max-width:1440px;margin:0 auto}
 .keyhead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:end;justify-content:space-between;margin-bottom:10px}
 .keyhead h2{font-size:clamp(24px,3vw,32px)}
@@ -216,15 +114,7 @@ tr.skip td{opacity:.55}
 .acts{display:flex;gap:6px;justify-content:end}
 .acts button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td.n{text-align:start}.acts{justify-content:start}}
-</style>
-<section class="keyband" aria-label="Thread key">
-  <div class="keyhead"><h2>Thread key</h2><div class="btns"><button class="btn" id="shopB">Shopping list</button><button class="btn" id="resetSw" hidden>Undo all swaps</button></div></div>
-  <p class="mute" style="margin:0 0 10px;font-size:14px">Tap a row to highlight that thread on the chart. Swap a thread for another, or skip it to leave those squares unstitched (good for backgrounds).</p>
-  <table class="stack"><thead><tr><th>Symbol</th><th>Colour</th><th>Thread</th><th>Name</th><th class="n">Stitches</th><th class="n">Skeins (est.)</th><th>Have it?</th><th></th></tr></thead><tbody id="key"></tbody></table>
-  <p class="mute" style="font-size:13px">Skeins estimated from an 8 m six-strand skein, full cross stitches only, with some allowance for waste. Screen colours of thread are approximate. Colour data: craft-color-codes by <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0).</p>
-</section>
 
-<style>
 .vpage{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .vtop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--card)}
 .vname{flex:1 1 120px;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -273,6 +163,219 @@ tr.skip td{opacity:.55}
 .shop{width:100%;border:0}.shop td{padding:6px 4px;border-bottom:1px solid var(--line)}
 #imgOut{max-width:100%;display:block;margin:0 auto;border:1px solid var(--line)}
 </style>
+<style>
+/* ---- app shell: header with page tabs (bottom tabs on phones) ---- */
+.top{display:flex;align-items:center;gap:16px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),repeating-linear-gradient(0deg,transparent 0 5px,light-dark(#5a3a1f0d,#ffffff08) 5px 6px),var(--aida);position:sticky;top:0;z-index:15}
+.logo{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:0}.logo i{font-style:normal;color:var(--acc)}
+.tabs{display:flex;gap:4px;margin-inline-start:auto}
+.tabs a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:600}
+.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.tabs svg{width:20px;height:20px;flex:none}
+@media(max-width:760px){.top{padding:8px 16px;position:static}.logo{font-size:22px}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:18;margin:0;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .tabs a{flex-direction:column;gap:2px;min-height:52px;padding:4px 8px;font-size:12px;flex:1;justify-content:center}
+ body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}}
+.page[hidden]{display:none!important}
+.wrap{max-width:1440px;margin:0 auto;padding:20px max(4vw,16px)}
+.ptitle{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.ptitle h2{font-size:clamp(24px,3vw,32px)}
+.nameIn{flex:1 1 220px;font-family:inherit;font-weight:800;font-size:clamp(22px,3vw,30px);line-height:1.2;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;padding:4px 8px;margin-left:-8px}
+.nameIn:hover,.nameIn:focus{border-color:var(--line);background:var(--card)}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border-bottom:1px solid var(--line)}
+.tbar .grow{flex:1}
+.tools button{padding:0 12px}
+details.acc{padding:0}details.acc>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:800;font-size:17px;display:flex;align-items:center;gap:8px}
+details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:'';margin-inline-start:auto;width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .15s}
+details.acc[open]>summary::after{transform:rotate(-135deg)}
+details.acc>.box{padding-top:0}
+.linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--ink);text-decoration:none}
+/* patterns page */
+.pnew{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px}
+.pnew .upload{min-height:72px;font-size:17px}
+@media(max-width:600px){.pnew{grid-template-columns:minmax(0,1fr)}}
+.pgrid .plist{max-height:none;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.pitem .acts button.go{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+/* thread key as compact cards on phones */
+@media(max-width:600px){
+ .stack tr{display:grid;grid-template-columns:34px 34px minmax(0,1fr) auto;column-gap:10px;row-gap:4px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}
+ .stack td{border:0;padding:0!important;text-align:start}.stack td::before{display:none!important}
+ .stack td:nth-child(1),.stack td:nth-child(2){grid-row:1/3}
+ .stack td:nth-child(3){grid-column:3;grid-row:1}.stack td:nth-child(4){grid-column:3;grid-row:2;font-size:13px;color:var(--mute)}
+ .stack td:nth-child(5){grid-column:4;grid-row:1;text-align:end}.stack td:nth-child(6){grid-column:4;grid-row:2;text-align:end;font-size:13px;color:var(--mute)}
+ .stack td:nth-child(5)::after{content:' st.'}.stack td:nth-child(6)::after{content:' sk.'}
+ .stack td:nth-child(7){grid-column:1/3;grid-row:3}.stack td:nth-child(8){grid-column:3/5;grid-row:3}
+ .stack td:empty{display:block}
+ .tools{display:flex;width:100%}.tools button{flex:1;padding:0 6px;font-size:14px}
+}
+/* threads page */
+.tlay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:900px){.tlay{grid-template-columns:minmax(0,1fr)}}
+.tlay .ilist{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 10px}
+.tsearch{display:grid;gap:10px;margin-bottom:12px}
+@media(min-width:901px){.tside{position:sticky;top:90px}}
+</style>
+
+<header class="top">
+  <h1 class="logo">Stitch<i>Maker</i></h1>
+  <nav class="tabs" aria-label="Pages">
+    <a href="#patterns" data-page="patterns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Patterns</a>
+    <a href="#edit" data-page="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Edit</a>
+    <a href="#stitch" data-page="stitch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l6 6M11 5l-6 6M13 13l6 6M19 13l-6 6"/></svg>Stitch</a>
+    <a href="#threads" data-page="threads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="3" width="10" height="4" rx="1"/><rect x="7" y="17" width="10" height="4" rx="1"/><path d="M8.5 7v10M12 7v10M15.5 7v10"/></svg>Threads</a>
+  </nav>
+</header>
+
+<!-- ================= PATTERNS ================= -->
+<section class="page wrap" id="pg-patterns" data-page="patterns" hidden>
+  <div class="ptitle"><h2>My patterns</h2></div>
+  <div class="panel pnew">
+    <label class="upload">Start a new pattern from a picture<input id="file" type="file" accept="image/*"></label>
+    <div class="btns">
+      <label class="btn" style="position:relative;display:inline-grid;place-items:center">Open pattern file<input id="openFile" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a pattern file"></label>
+    </div>
+  </div>
+  <div class="pgrid" style="margin-top:16px">
+    <div class="plist" id="plist"></div>
+  </div>
+  <p class="mute" id="pmsg" style="font-size:14px">Patterns save automatically on this device. To back one up or move it to another device, use Save as file on the Edit page.</p>
+</section>
+
+<!-- ================= EDIT ================= -->
+<section class="page" id="pg-edit" data-page="edit">
+<div class="wrap" style="padding-bottom:0"><div class="ptitle" style="margin:0">
+  <input id="pname" class="nameIn" value="My pattern" aria-label="Pattern name">
+  <a class="btn pri linkbtn" href="#stitch" id="openV" style="background:var(--acc);border-color:var(--acc);color:var(--accink)">Stitch view</a>
+</div></div>
+<main>
+<section class="panel" aria-label="Pattern">
+  <div class="tbar">
+    <div class="seg" role="group" aria-label="Look">
+      <button data-mode="stitch" aria-pressed="true">Stitches</button>
+      <button data-mode="chart" aria-pressed="false">Pixels</button>
+    </div>
+    <button class="btn" id="symT" aria-pressed="true">Symbols on</button>
+    <span class="grow"></span>
+    <div class="zoom"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="fit">Fit</button></div>
+  </div>
+  <div class="tbar">
+    <span class="mute" style="font-size:14px">Tap does:</span>
+    <div class="seg tools" role="group" aria-label="Tool">
+        <button id="toolV" aria-pressed="true">View</button>
+        <button id="editB" aria-pressed="false">Move picture</button>
+        <button id="colB" aria-pressed="false">Change stitches</button>
+      </div>
+  </div>
+  <div class="ebar" id="ebar" hidden>
+    <span class="ehint" id="eHint">Drag to move the picture. Pinch (or scroll) to resize. The pattern updates when you let go.</span>
+    <div class="btns">
+      <button class="btn" id="eRot">↻ Rotate</button>
+      <button class="btn" id="eFlip">⇋ Flip</button>
+      <button class="btn" id="eFit">Fit picture</button>
+      <button class="btn" id="eFill">Fill grid</button>
+      <button class="btn" id="eReset">Reset</button>
+      <button class="btn" id="eSnap">Match stitches in picture</button>
+      <span class="nudge" role="group" aria-label="Move one stitch"><button class="btn" data-n="-1,0" aria-label="Move left">←</button><button class="btn" data-n="0,-1" aria-label="Move up">↑</button><button class="btn" data-n="0,1" aria-label="Move down">↓</button><button class="btn" data-n="1,0" aria-label="Move right">→</button></span>
+    </div>
+    <div class="btns" style="align-items:center;justify-content:space-between">
+      <label class="chk"><input id="eKeep" type="checkbox" checked><span>Keep current threads while moving</span></label>
+      <button class="btn pri" id="eDone">Done</button>
+    </div>
+  </div>
+  <div class="snapbar cbar" id="cbar" hidden><span>Tap any square to change its thread or leave it empty.</span><div class="btns"><button class="btn pri" id="cDone">Done</button></div></div>
+  <div class="snapbar" id="snapbar" hidden><span id="snapMsg"></span><div class="btns"><button class="btn pri" id="snapYes">Match its stitches</button><button class="btn" id="snapNo">No thanks</button></div></div>
+  <div class="vwrap"><div class="view" id="view"><canvas id="cv"></canvas><div class="drop">Drop picture here</div></div><canvas id="rx" class="rul" aria-hidden="true"></canvas><canvas id="ry" class="rul" aria-hidden="true"></canvas><div class="rc" aria-hidden="true"></div></div>
+  <div class="gctl">
+    <div class="f"><span>Width</span><div class="row"><input id="w" type="range" min="20" max="250" value="80" aria-label="Width in stitches"><input id="wn" class="num" type="number" min="10" max="300" value="80" aria-label="Width in stitches"></div></div>
+    <div class="f"><span>Height</span><div class="row"><input id="hn" class="num" type="number" min="5" max="300" value="60" aria-label="Height in stitches"><label class="chk"><input id="hAuto" type="checkbox" checked><span>Match picture</span></label></div></div>
+    <div class="f"><span>Most colours</span><div class="row"><input id="k" type="range" min="2" max="60" value="16" aria-label="Most colours"><input id="kn" class="num" type="number" min="2" max="60" value="16" aria-label="Most colours"></div></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="cellInfo" class="mute">Tap a square to see its thread. Pinch to zoom.</div>
+  <div class="sample" id="sampleNote">Showing a sample picture. Upload your own to make a real pattern.</div>
+</section>
+
+<aside class="side">
+  <details class="panel acc" open id="accPic"><summary>Picture</summary><div class="box">
+    <label class="upload" style="min-height:48px">New picture<input type="file" accept="image/*" data-file aria-label="Choose a picture"></label>
+    <button class="btn" id="snapSide">Match stitches in picture</button>
+    <small class="mute">Use this for screenshots or photos of stitched patterns, so each square lines up with one stitch.</small>
+  </div></details>
+
+  <details class="panel acc" open id="accThr"><summary>Threads</summary><div class="box">
+    <select id="src" aria-label="Thread source">
+      <option value="all">All DMC colours (489)</option>
+      <option value="mine">Only threads I own (My threads)</option>
+      <option value="custom">My own thread list (CSV)</option>
+    </select>
+    <div class="f" id="mineBox" hidden><small>Patterns use only threads marked as owned in My threads.</small></div>
+    <div class="f" id="csvBox" hidden><span>Import a thread list</span>
+      <label class="upload">Choose CSV file<input id="csv" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+      <small>One thread per line: code, name, hex colour (like <code>#C72B3B</code>) or R, G, B.</small></div>
+    <div id="srcMsg"></div>
+    <button class="btn" id="invOpen">My threads</button>
+    <label class="chk"><input id="clean" type="checkbox" checked><span>Tidy stray single stitches</span></label>
+    <label class="chk"><input id="dither" type="checkbox"><span>Blend colours (dithering), better for photos, more confetti</span></label>
+  </div></details>
+
+  <details class="panel acc" id="accFab"><summary>Fabric</summary><div class="box">
+    <div class="two">
+      <label class="f"><span>Fabric</span><select id="ct"><option value="11">11 count</option><option value="14" selected>14 count</option><option value="16">16 count</option><option value="18">18 count</option><option value="22">22 count</option><option value="28">28 over 2</option></select></label>
+      <label class="f"><span>Strands</span><select id="st"><option>1</option><option selected>2</option><option>3</option></select></label>
+    </div>
+    <small class="mute">Fabric count sets the finished size. Strands set the skein estimates.</small>
+  </div></details>
+
+  <details class="panel acc" open id="accSave"><summary>Save and print</summary><div class="box">
+    <div class="btns">
+      <button class="btn pri" id="pdf" hidden>Download PDF</button>
+      <button class="btn" id="png" hidden>Download PNG</button>
+      <button class="btn" id="show">Show chart image</button>
+    </div>
+    <label class="chk"><input id="bw" type="checkbox"><span>Black and white chart (saves ink)</span></label>
+    <small class="mute" id="saveNote">The PDF has a cover page with the key, then the chart split into printable pages.</small>
+    <div class="btns"><button class="btn" id="saveFile" hidden>Save as file</button></div>
+  </div></details>
+</aside>
+</main>
+<section class="keyband" aria-label="Thread key">
+  <div class="keyhead"><h2>Thread key</h2><div class="btns"><button class="btn" id="shopB">Shopping list</button><button class="btn" id="resetSw" hidden>Undo all swaps</button></div></div>
+  <p class="mute" style="margin:0 0 10px;font-size:14px">Tap a row to highlight that thread on the chart. Swap a thread for another, or skip it to leave those squares unstitched (good for backgrounds).</p>
+  <table class="stack"><thead><tr><th>Symbol</th><th>Colour</th><th>Thread</th><th>Name</th><th class="n">Stitches</th><th class="n">Skeins (est.)</th><th>Have it?</th><th></th></tr></thead><tbody id="key"></tbody></table>
+  <p class="mute" style="font-size:13px">Skeins estimated from an 8 m six-strand skein, full cross stitches only, with some allowance for waste. Screen colours of thread are approximate. Colour data: craft-color-codes by <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0).</p>
+</section>
+</section>
+
+<!-- ================= THREADS ================= -->
+<section class="page wrap" id="pg-threads" data-page="threads" hidden>
+  <div class="ptitle"><h2>My threads</h2></div>
+  <div class="tlay">
+    <div>
+      <div class="tsearch">
+        <p class="mute" id="invSum" style="margin:0;font-size:14px"></p>
+        <input id="invQ" class="txt" placeholder="Search number or name" aria-label="Search threads">
+        <div class="seg ifl" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="have" aria-pressed="false">Have</button><button data-f="low" aria-pressed="false">Low</button><button data-f="need" aria-pressed="false">Don’t have</button></div>
+      </div>
+      <div class="ilist" id="invL"></div>
+    </div>
+    <aside class="side tside">
+      <div class="panel box">
+        <h2>For this pattern</h2>
+        <p class="mute" style="margin:0;font-size:14px" id="invPatName"></p>
+        <div class="btns"><button class="btn pri" id="shopB2">Shopping list</button><button class="btn" id="invPat">Mark its threads as owned</button></div>
+      </div>
+      <div class="panel box">
+        <label class="f"><span>Add from a list of numbers</span><textarea id="invPaste" placeholder="310, 321, 666, 699, Blanc"></textarea></label>
+        <div class="btns"><button class="btn" id="invAdd">Add these</button></div>
+      </div>
+      <div class="panel box">
+        <h2>Back up</h2>
+        <div class="btns"><button class="btn" id="invSave" hidden>Save as file</button><label class="btn" style="position:relative;display:inline-grid;place-items:center">Open file<input id="invOpenF" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a threads file"></label><button class="btn" id="invClear">Clear all</button></div>
+        <small class="mute" id="invMsg">Your threads are saved on this device. Save a file now and then as a backup.</small>
+      </div>
+    </aside>
+  </div>
+</section>
+
 <div class="modal" id="swapM" role="dialog" aria-modal="true" aria-labelledby="swapT"><div class="mbox">
   <div class="mhead"><h3 id="swapT">Swap thread</h3><button class="btn" data-close>Close</button></div>
   <div class="mbody"><input id="swapQ" class="txt" placeholder="Search number or name" aria-label="Search threads"><p class="mute" style="font-size:13px;margin:8px 0">Closest matches first.</p><div class="tlist" id="swapL"></div></div>
@@ -293,22 +396,6 @@ tr.skip td{opacity:.55}
     </div>
   </div>
 </div>
-<div class="modal" id="invM" role="dialog" aria-modal="true" aria-labelledby="invT"><div class="mbox big">
-  <div class="mhead"><h3 id="invT">My threads</h3><button class="btn" data-close>Done</button></div>
-  <div class="mbody">
-    <p class="mute" id="invSum" style="margin:0 0 10px;font-size:14px"></p>
-    <input id="invQ" class="txt" placeholder="Search number or name" aria-label="Search threads">
-    <div class="seg ifl" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="have" aria-pressed="false">Have</button><button data-f="low" aria-pressed="false">Low</button><button data-f="need" aria-pressed="false">Don’t have</button></div>
-    <div class="ilist" id="invL"></div>
-    <details class="imore"><summary>More</summary>
-      <div class="btns"><button class="btn" id="invPat">Mark this pattern’s threads as owned</button></div>
-      <label class="f"><span>Add from a list of numbers</span><textarea id="invPaste" placeholder="310, 321, 666, 699, Blanc"></textarea></label>
-      <div class="btns"><button class="btn" id="invAdd">Add these</button></div>
-      <div class="btns"><button class="btn" id="invSave" hidden>Save as file</button><label class="btn" style="position:relative;display:inline-grid;place-items:center">Open file<input id="invOpenF" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a threads file"></label><button class="btn" id="invClear">Clear all</button></div>
-      <small class="mute" id="invMsg"></small>
-    </details>
-  </div>
-</div></div>
 <div class="modal" id="shopM" role="dialog" aria-modal="true" aria-labelledby="shopT"><div class="mbox">
   <div class="mhead"><h3 id="shopT">Shopping list</h3><button class="btn" data-close>Close</button></div>
   <div class="mbody"><div id="shopL"></div><div class="btns" style="margin-top:12px"><button class="btn pri" id="shopCopy">Copy list</button></div><small class="mute" id="shopMsg"></small></div>
@@ -347,7 +434,7 @@ const opt={w:store.get('w',80),k:store.get('k',16),ct:store.get('ct',14),st:stor
 function samplePic(){const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2b3a78');g.addColorStop(.55,'#d9607a');g.addColorStop(1,'#ffc46b');x.fillStyle=g;x.fillRect(0,0,480,360);x.fillStyle='#fff3c4';x.beginPath();x.arc(300,200,52,0,7);x.fill();x.fillStyle='#5b3f6e';x.beginPath();x.moveTo(0,250);x.quadraticCurveTo(120,150,250,240);x.quadraticCurveTo(360,170,480,230);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#2f5d50';x.beginPath();x.moveTo(0,300);x.quadraticCurveTo(200,230,480,300);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#1b3b33';for(const[px,h]of[[80,90],[118,64],[400,80]]){x.beginPath();x.moveTo(px,300-h);x.lineTo(px-h*.32,300);x.lineTo(px+h*.32,300);x.fill()}return c}
 
 // ---- palette selection ----
-function buildPal(){const m=$('srcMsg');if(opt.src==='mine'){const got=DMC.filter(t=>INV[t.code]);PAL=got.length?got:DMC;m.textContent=got.length?`Using the ${got.length} threads you own.`:'Mark the threads you own in My threads to limit the colours. Using all DMC for now.'}else if(opt.src==='custom'){if(S.custom&&S.custom.length){PAL=S.custom.map(t=>mk(t[0],t[1],t[2]));m.textContent=`Using ${PAL.length} threads from your list.`}else{PAL=DMC;m.textContent='No list imported yet. Using all DMC for now.'}}else{PAL=DMC;m.textContent=''}$('mineBox').hidden=opt.src!=='mine';$('csvBox').hidden=opt.src!=='custom'}
+function buildPal(){const m=$('srcMsg');if(opt.src==='mine'){const got=DMC.filter(t=>INV[t.code]);PAL=got.length?got:DMC;m.textContent=got.length?(got.length===1?'Using the 1 thread you own.':`Using the ${got.length} threads you own.`):'Mark the threads you own in My threads to limit the colours. Using all DMC for now.'}else if(opt.src==='custom'){if(S.custom&&S.custom.length){PAL=S.custom.map(t=>mk(t[0],t[1],t[2]));m.textContent=`Using ${PAL.length} threads from your list.`}else{PAL=DMC;m.textContent='No list imported yet. Using all DMC for now.'}}else{PAL=DMC;m.textContent=''}$('mineBox').hidden=opt.src!=='mine';$('csvBox').hidden=opt.src!=='custom'}
 function parseCSV(text){const out=[];for(const line of text.split(/\r?\n/)){const c=line.split(/[,\t;]/).map(s=>s.trim().replace(/^"|"$/g,''));if(!c[0])continue;let hex=null,rest=[];const hi=c.findIndex((v,i)=>i>0&&/^#?[0-9a-f]{6}$/i.test(v));if(hi>0){hex=c[hi].replace('#','');rest=c.filter((_,i)=>i!==hi&&i>0)}else{const nums=c.map((v,i)=>i>0&&/^\d{1,3}$/.test(v)&&+v<256?i:-1).filter(i=>i>0);if(nums.length>=3){const[i1,i2,i3]=nums.slice(-3);hex=[c[i1],c[i2],c[i3]].map(v=>(+v).toString(16).padStart(2,'0')).join('');rest=c.filter((_,i)=>i>0&&![i1,i2,i3].includes(i))}}if(!hex)continue;out.push([c[0].slice(0,20),(rest[0]||'').slice(0,60),hex])}return out}
 
 // ---- pattern generation ----
@@ -419,7 +506,7 @@ function rulers(){const rx=$('rx'),ry=$('ry'),view=$('view');if(!S.res||!S.lw){r
  y.fillStyle=line;y.fillRect(RUL-1,0,1,vh)}
 let rq=0;const rulersSoon=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;rulers()})};
 function drawPreview(c,cs,m,W,H){c.fillStyle=getComputedStyle($('view')).backgroundColor;c.fillRect(0,0,W*cs+2*m,H*cs+2*m);c.fillStyle='#fff';c.fillRect(m,m,W*cs,H*cs);c.save();c.beginPath();c.rect(m,m,W*cs,H*cs);c.clip();paint(c,cs,m,m,W,H);c.restore();if(cs>=5){c.strokeStyle='rgba(0,0,0,.15)';c.lineWidth=1;c.beginPath();for(let x=0;x<=W;x++){const X=Math.round(m+x*cs)+.5;c.moveTo(X,m);c.lineTo(X,m+H*cs)}for(let y=0;y<=H;y++){const Y=Math.round(m+y*cs)+.5;c.moveTo(m,Y);c.lineTo(m+W*cs,Y)}c.stroke()}c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.5;c.beginPath();for(let x=0;x<=W;x+=10){c.moveTo(m+x*cs,m);c.lineTo(m+x*cs,m+H*cs)}for(let y=0;y<=H;y+=10){c.moveTo(m,m+y*cs);c.lineTo(m+W*cs,m+y*cs)}c.stroke()}
-function fit(){if(!S.res)return;const v=$('view');const vh=S.viewer?v.clientHeight:Math.min(innerHeight*.68,680);const cs=Math.min((v.clientWidth-44)/S.res.W,(vh-44)/S.res.H);S.cs=Math.max(2,Math.min(60,cs));draw()}
+function fit(){if(!S.res)return;const v=$('view');if(!v.clientWidth){S.needFit=true;return}S.needFit=false;const vh=S.viewer?v.clientHeight:Math.min(innerHeight*.68,680);const cs=Math.min((v.clientWidth-44)/S.res.W,(vh-44)/S.res.H);S.cs=Math.max(2,Math.min(60,cs));draw()}
 
 // ---- key + stats ----
 function skeins(n){const cell=25.4/opt.ct*(opt.ct===28?2:1);const per=(2*Math.SQRT2+2)*cell*1.35;const skeinLen=8000*6/opt.st;return Math.max(1,Math.ceil(n*per/skeinLen))}
@@ -452,7 +539,7 @@ async function makePDF(){const b=$('pdf');b.disabled=true;b.textContent='Buildin
 
 // ---- wiring ----
 let tm;const regen=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(S.img){generate()}},120)};
-function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(S.edit)setEdit(false);S.edits.clear();S.snap=null;S.snapSug=null;S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();store.set('last',S.pid);S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit();suggestSnap()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
+function loadFile(f){if(!f||!/^image\//.test(f.type)&&!/\.(png|jpe?g|gif|webp|bmp)$/i.test(f.name))return;const u=URL.createObjectURL(f);const im=new Image();im.onload=()=>{if(location.hash!=='#edit'&&location.hash!=='')location.hash='edit';if(S.edit)setEdit(false);S.edits.clear();S.snap=null;S.snapSug=null;S.img=im;S.imgData=shrink(im,/png|gif|webp/i.test(f.type));S.pid=newId();store.set('last',S.pid);S.T=null;S.rot=0;S.flip=false;S.sample=false;$('sampleNote').hidden=true;S.ov={};store.set('ov',{});const base=f.name.replace(/\.[^.]+$/,'');opt.name=base.slice(0,60)||'Pattern';$('pname').value=opt.name;store.set('name',opt.name);generate();fit();suggestSnap()};im.onerror=()=>{$('cellInfo').textContent='That picture could not be opened. Try a JPG or PNG.'};im.src=u}
 document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadFile(f)}));
 const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
@@ -497,8 +584,9 @@ $('pdf').addEventListener('click',()=>{if(S.res&&DL)makePDF()});
 // ---- edit picture mode ----
 const toSt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-S.m)/S.cs,(e.clientY-r.top-S.m)/S.cs]};
 const rebuild=()=>{S.drag=false;generate(S.keep)};
-function setEdit(on){if(on&&S.colEdit)setColEdit(false);S.edit=on;S.drag=false;$('ebar').hidden=!on;view.classList.toggle('editing',on);$('editB').setAttribute('aria-pressed',on);$('editB').textContent=on?'Editing…':'Edit picture';S.sel=-1;if(on)view.scrollTo(0,0);S.fitFor=S.res?S.res.W+'x'+S.res.H:'';fit()}
-$('editB').addEventListener('click',()=>setEdit(!S.edit));$('eDone').addEventListener('click',()=>setEdit(false));
+function toolUI(){$('toolV').setAttribute('aria-pressed',!S.edit&&!S.colEdit);$('editB').setAttribute('aria-pressed',!!S.edit);$('colB').setAttribute('aria-pressed',!!S.colEdit)}
+function setEdit(on){if(on&&S.colEdit)setColEdit(false);S.edit=on;S.drag=false;$('ebar').hidden=!on;view.classList.toggle('editing',on);$('editB').setAttribute('aria-pressed',on);S.sel=-1;if(on)view.scrollTo(0,0);S.fitFor=S.res?S.res.W+'x'+S.res.H:'';fit();toolUI()}
+$('editB').addEventListener('click',()=>setEdit(true));$('toolV').addEventListener('click',()=>{setEdit(false);setColEdit(false)});$('eDone').addEventListener('click',()=>setEdit(false));
 const ptrs=new Map();let g0=null;
 const startG=()=>{const{W,H}=S.res;g0={T:{...curT(W,H)},p:[...ptrs.values()].map(p=>[...p])}};
 view.addEventListener('pointerdown',e=>{if(!S.edit||!S.res)return;e.preventDefault();try{view.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,toSt(e));startG()});
@@ -571,8 +659,8 @@ $('stL').addEventListener('click',e=>{if(lpGuard())return;const b=e.target.close
 $('cellInfo').addEventListener('click',e=>{if(e.target.id!=='undoSt'||!S.last)return;setStitch(S.last.i,S.last.prev);S.last=null;applySwaps();$('cellInfo').textContent='Change undone.'});
 // ---- edit colours mode: tap a square to change its thread ----
 const lpGuard=()=>false;
-function setColEdit(on){S.colEdit=on;if(on&&S.edit)setEdit(false);$('cbar').hidden=!on;$('colB').setAttribute('aria-pressed',on);$('colB').textContent=on?'Editing colours…':'Edit colours';view.classList.toggle('coloring',on);$('cellInfo').textContent=on?'Tap a square to change its thread.':'Tap a square to see its thread. Pinch to zoom.'}
-$('colB').addEventListener('click',()=>setColEdit(!S.colEdit));$('cDone').addEventListener('click',()=>setColEdit(false));
+function setColEdit(on){S.colEdit=on;if(on&&S.edit)setEdit(false);$('cbar').hidden=!on;$('colB').setAttribute('aria-pressed',on);view.classList.toggle('coloring',on);$('cellInfo').textContent=on?'Tap a square to change its thread.':'Tap a square to see its thread. Pinch to zoom.';toolUI()}
+$('colB').addEventListener('click',()=>setColEdit(true));$('cDone').addEventListener('click',()=>setColEdit(false));
 
 // ---- stitch view: a quiet full-screen page for stitching from the pattern ----
 const vwrap=document.querySelector('.vwrap'),vHome=vwrap.parentNode,vNext=vwrap.nextSibling;
@@ -582,9 +670,9 @@ function renderChips(){if(!S.res)return;$('vkey').innerHTML=S.res.th.map((o,r)=>
 function vUI(){document.querySelectorAll('[data-vmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vmode===S.mode));$('vSym').setAttribute('aria-pressed',S.syms)}
 function openViewer(){if(S.viewer||!S.res)return;if(S.edit)setEdit(false);if(S.colEdit)setColEdit(false);S.viewer=true;S.saved={mode:S.mode,syms:S.syms};S.mode=V.mode;S.syms=V.syms;$('vName').textContent=opt.name||'Pattern';$('vcanvas').appendChild(vwrap);$('vpage').hidden=false;document.body.style.overflow='hidden';S.sel=-1;vUI();renderChips();vInfoText();requestAnimationFrame(()=>{fit();if(S.syms&&S.cs<10){S.cs=10;draw()}})}
 function closeViewer(){if(!S.viewer)return;S.viewer=false;V.mode=S.mode;V.syms=S.syms;store.set('vmode',V.mode);store.set('vsyms',V.syms);S.mode=S.saved.mode;S.syms=S.saved.syms;vHome.insertBefore(vwrap,vNext);$('vpage').hidden=true;document.body.style.overflow='';document.querySelectorAll('.seg button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===S.mode));symUI();S.sel=-1;renderKey();requestAnimationFrame(fit)}
-$('openV').addEventListener('click',()=>{if(location.hash!=='#stitch')location.hash='stitch';else openViewer()});
-$('vBack').addEventListener('click',()=>{if(location.hash==='#stitch')history.back();else closeViewer()});
-window.addEventListener('hashchange',()=>{if(location.hash==='#stitch')openViewer();else closeViewer()});
+
+$('vBack').addEventListener('click',()=>{location.hash='edit'});
+window.addEventListener('hashchange',route);
 document.querySelectorAll('[data-vmode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.vmode;vUI();draw()}));
 $('vSym').addEventListener('click',()=>{S.syms=!S.syms;vUI();if(S.syms&&S.cs<10)S.cs=10;draw()});
 $('vIn').addEventListener('click',()=>$('zIn').click());$('vOut').addEventListener('click',()=>$('zOut').click());$('vFit').addEventListener('click',fit);
@@ -602,7 +690,7 @@ function invSum(){const n=Object.keys(INV).length,l=Object.values(INV).filter(v=
 function invRow(t){const v=INV[t.code];return `<div class="irow" data-c="${esc(t.code)}"><span class="sw" style="background:${t.hex}"></span><span><b>${esc(t.code)}</b> ${esc(t.name)}</span><button class="tg" data-t="have" aria-pressed="${!!v}">Have</button><button class="tg lw" data-t="low" aria-pressed="${v==='low'}">Low</button></div>`}
 function invList(){const q=$('invQ').value.trim().toLowerCase();const l=DMC.filter(t=>{const v=INV[t.code];if(IF==='have'&&!v||IF==='low'&&v!=='low'||IF==='need'&&v)return false;return!q||t.code.toLowerCase().startsWith(q)||t.name.toLowerCase().includes(q)});
  if(q)l.sort((a,b)=>(b.code.toLowerCase()===q)-(a.code.toLowerCase()===q));$('invL').innerHTML=l.map(invRow).join('')||'<p class="mute">No threads match.</p>';invSum()}
-function openInv(){$('invQ').value='';invList();$('invM').classList.add('on')}
+function openInv(){location.hash='threads'}
 $('invOpen').addEventListener('click',openInv);
 document.querySelectorAll('.ifl button').forEach(b=>b.addEventListener('click',()=>{IF=b.dataset.f;document.querySelectorAll('.ifl button').forEach(x=>x.setAttribute('aria-pressed',x===b));invList()}));
 $('invQ').addEventListener('input',invList);
@@ -618,6 +706,20 @@ function shopItems(){return S.res.th.filter(o=>INV[o.t.code]!=='have').map(o=>({
 $('shopB').addEventListener('click',()=>{if(!S.res)return;const l=shopItems(),need=l.filter(x=>!x.low),low=l.filter(x=>x.low);const tbl=a=>`<table class="shop">${a.map(x=>`<tr><td><span class="sw" style="background:${x.o.t.hex}"></span></td><td><b>${esc(x.o.t.code)}</b> ${esc(x.o.t.name)}</td><td class="n">${x.sk} skein${x.sk>1?'s':''}</td></tr>`).join('')}</table>`;
  $('shopL').innerHTML=!l.length?'<p>You have every thread for this pattern.</p>':(need.length?`<h4>Need (${need.length})</h4>${tbl(need)}`:'')+(low.length?`<h4>Running low (${low.length})</h4>${tbl(low)}`:'');$('shopCopy').hidden=!l.length;$('shopMsg').textContent='';$('shopM').classList.add('on')});
 $('shopCopy').addEventListener('click',async()=>{const l=shopItems();const line=x=>`DMC ${x.o.t.code} ${x.o.t.name}: ${x.sk} skein${x.sk>1?'s':''}`;const t=`${opt.name||'Pattern'}: threads to buy\n`+l.filter(x=>!x.low).map(line).join('\n')+(l.some(x=>x.low)?'\nRunning low:\n'+l.filter(x=>x.low).map(line).join('\n'):'');try{await navigator.clipboard.writeText(t);$('shopMsg').textContent='Copied.'}catch(_){$('shopMsg').textContent='Couldn’t copy here. Press and hold the list to select it instead.'}});
+
+// ---- pages: #patterns, #edit (default), #stitch, #threads ----
+const PAGES=['patterns','edit','threads'];
+function route(){const h=(location.hash||'').slice(1),pg=PAGES.includes(h)?h:'edit';
+ document.querySelectorAll('section.page').forEach(x=>{x.hidden=x.dataset.page!==pg&&!(pg==='edit'&&x.id==='pg-edit')});
+ document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.page===(h==='stitch'?'stitch':pg))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(h==='stitch')openViewer();else closeViewer();
+ if(pg==='threads'){invList();const need=S.res?shopItems().filter(x=>!x.low).length:0;$('invPatName').textContent=S.res?`${opt.name||'Pattern'} uses ${S.res.th.length} threads. ${need?need+' still needed.':'You have them all.'}`:''}
+ if(pg==='patterns')listPatterns();
+ if(pg==='edit'&&h!=='stitch'&&S.needFit)requestAnimationFrame(fit);
+ if(h!=='stitch')window.scrollTo(0,0)}
+$('shopB2').addEventListener('click',()=>$('shopB').click());
+$('snapSide').addEventListener('click',()=>{let d=null;try{d=detectStitches()}catch(_){}if(d&&d.cols>=4&&d.rows>=4&&d.conf>3){applySnap(d);$('view').scrollIntoView({block:'center',behavior:'smooth'})}else $('cellInfo').textContent='Couldn’t find a regular stitch grid in this picture.'});
+if(matchMedia('(max-width:760px)').matches)document.querySelectorAll('details.acc').forEach(d=>d.open=false);
 
 // ---- saving and opening patterns ----
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -637,14 +739,14 @@ const DB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r
 let ast;function autosave(){if(S.sample||!S.pid||!S.res||!S.imgData)return;clearTimeout(ast);ast=setTimeout(async()=>{try{await DB.put(snapshot());listPatterns()}catch(e){$('pmsg').textContent='This browser can’t keep patterns on the device. Use Save as file instead.'}},800)}
 const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString([],{month:'short',day:'numeric',year:d.getFullYear()===n.getFullYear()?undefined:'numeric'})};
 async function listPatterns(){let l=[];try{l=await DB.all()}catch(e){$('plist').innerHTML='<p class="pempty">Saved patterns aren’t available in this browser.</p>';return}l.sort((a,b)=>b.updated-a.updated);
- $('plist').innerHTML=l.length?l.map(p=>`<div class="pitem${p.id===S.pid?' cur':''}" data-id="${esc(p.id)}"><img alt="" src="${/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.thumb||'')?p.thumb:''}"><div><b>${esc(p.name)}</b><small>${p.size?esc(p.size[0]+' × '+p.size[1]):''}${p.colours?' · '+esc(p.colours)+' colours':''} · ${esc(when(p.updated))}</small></div><div class="acts">${p.id===S.pid?'':'<button data-open>Open</button>'}<button data-del>Delete</button></div></div>`).join(''):'<p class="pempty">No saved patterns yet. Choose a picture and it will appear here.</p>'}
+ $('plist').innerHTML=l.length?l.map(p=>`<div class="pitem${p.id===S.pid?' cur':''}" data-id="${esc(p.id)}"><img alt="" src="${/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.thumb||'')?p.thumb:''}"><div><b>${esc(p.name)}</b><small>${p.size?esc(p.size[0]+' × '+p.size[1]):''}${p.colours?' · '+esc(p.colours)+' colours':''} · ${esc(when(p.updated))}</small></div><div class="acts"><button class="go" data-open="edit">Edit</button><button data-open="stitch">Stitch</button><button data-del>Delete</button></div></div>`).join(''):'<p class="pempty">No saved patterns yet. Choose a picture and it will appear here.</p>'}
 $('plist').addEventListener('click',async e=>{const it=e.target.closest('.pitem');if(!it)return;const id=it.dataset.id;const b=e.target.closest('button');
  if(b&&b.hasAttribute('data-del')){if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Tap again';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.textContent='Delete'}},3000);return}await DB.del(id);if(id===S.pid)S.pid=newId();listPatterns();return}
- if((b&&b.hasAttribute('data-open'))||(!b&&id!==S.pid)){try{restore(await DB.get(id))}catch(_){$('pmsg').textContent='That pattern could not be opened.'}}});
+ const go=b?b.dataset.open:'edit';if(!go)return;if(id!==S.pid){try{restore(await DB.get(id),true)}catch(_){$('pmsg').textContent='That pattern could not be opened.';return}}location.hash=go});
 $('saveFile').addEventListener('click',()=>{if(!S.res||!DL)return;if(!S.imgData&&S.img)S.imgData=shrink(S.img,true);save(JSON.stringify(snapshot()),'stitchmaker.json')});
 $('openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.id)d.id=newId();restore(d)}catch(_){$('pmsg').textContent='That file isn’t a StitchMaker pattern.'}})});
 listPatterns();
-(async()=>{try{const l=await DB.all();if(l.length){const last=store.get('last',null);const d=l.find(p=>p.id===last)||l.sort((a,b)=>b.updated-a.updated)[0];restore(d,true);setTimeout(()=>{if(location.hash==='#stitch')openViewer()},300);return}}catch(_){}if(location.hash==='#stitch')openViewer()})();
+(async()=>{try{const l=await DB.all();if(l.length){const last=store.get('last',null);const d=l.find(p=>p.id===last)||l.sort((a,b)=>b.updated-a.updated)[0];restore(d,true);setTimeout(route,300);return}}catch(_){}route()})();
 
 buildPal();S.img=samplePic();S.ov={};generate();requestAnimationFrame(fit);
 }
