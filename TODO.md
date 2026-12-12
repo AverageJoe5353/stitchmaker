@@ -4,6 +4,7 @@
 
 Turn a screenshot of an existing cross stitch chart into a StitchMaker pattern, with each square of the chart becoming exactly one stitch.
 
+- [x] **Pictures of stitched patterns:** done. The app detects the stitch spacing and offset and samples one colour per stitch ("Match its stitches")
 - [ ] **Colour charts (first version):** coloured squares, with or without symbols
   - Detect the chart's grid lines (evenly spaced lines, bolder every 10)
   - Read the main colour in each square, ignoring the symbol, and match it to DMC threads
