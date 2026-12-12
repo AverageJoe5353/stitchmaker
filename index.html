@@ -176,14 +176,15 @@ textarea{min-height:90px;resize:vertical}
     <h2>Threads to use</h2>
     <select id="src" aria-label="Thread source">
       <option value="all">All DMC colours (489)</option>
-      <option value="mine">Only DMC threads I own</option>
+      <option value="mine">Only threads I own (My threads)</option>
       <option value="custom">My own thread list (CSV)</option>
     </select>
-    <label class="f" id="mineBox" hidden><span>Your DMC numbers</span><textarea id="mine" placeholder="310, 321, 666, 699, 703, 742, 797, 820, Blanc"></textarea><small>Separate with commas, spaces or new lines.</small></label>
+    <div class="f" id="mineBox" hidden><small>Patterns use only threads marked as owned in My threads.</small></div>
     <div class="f" id="csvBox" hidden><span>Import a thread list</span>
       <label class="upload">Choose CSV file<input id="csv" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
       <small>One thread per line: code, name, hex colour (like <code>#C72B3B</code>) or R, G, B.</small></div>
     <div id="srcMsg"></div>
+    <button class="btn" id="invOpen">My threads</button>
   </div>
 
   <div class="panel box">
@@ -217,9 +218,9 @@ tr.skip td{opacity:.55}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td.n{text-align:start}.acts{justify-content:start}}
 </style>
 <section class="keyband" aria-label="Thread key">
-  <div class="keyhead"><h2>Thread key</h2><div class="btns"><button class="btn" id="resetSw" hidden>Undo all swaps</button></div></div>
+  <div class="keyhead"><h2>Thread key</h2><div class="btns"><button class="btn" id="shopB">Shopping list</button><button class="btn" id="resetSw" hidden>Undo all swaps</button></div></div>
   <p class="mute" style="margin:0 0 10px;font-size:14px">Tap a row to highlight that thread on the chart. Swap a thread for another, or skip it to leave those squares unstitched (good for backgrounds).</p>
-  <table class="stack"><thead><tr><th>Symbol</th><th>Colour</th><th>Thread</th><th>Name</th><th class="n">Stitches</th><th class="n">Skeins (est.)</th><th></th></tr></thead><tbody id="key"></tbody></table>
+  <table class="stack"><thead><tr><th>Symbol</th><th>Colour</th><th>Thread</th><th>Name</th><th class="n">Stitches</th><th class="n">Skeins (est.)</th><th>Have it?</th><th></th></tr></thead><tbody id="key"></tbody></table>
   <p class="mute" style="font-size:13px">Skeins estimated from an 8 m six-strand skein, full cross stitches only, with some allowance for waste. Screen colours of thread are approximate. Colour data: craft-color-codes by <a href="https://makebead.com/">MakeBead</a> (CC BY 4.0).</p>
 </section>
 
@@ -242,7 +243,7 @@ tr.skip td{opacity:.55}
 .chip .cn{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 @media(max-width:760px){#vIn,#vOut{display:none}.vtop{gap:6px}.vname{flex-basis:calc(100% - 110px)}.vmain{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.vside{border-left:0;border-top:1px solid var(--line)}
  .vinfo{min-height:0;padding:6px 10px}.vkey{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto;overflow-y:hidden;padding:8px 10px 10px;scroll-snap-type:x proximity}
- .chip{grid-template-columns:30px 22px auto;scroll-snap-align:start}.chip small,.chip .cn{display:none}.chip .sw{width:22px;height:22px}}
+ .chip{grid-template-columns:30px 22px auto;scroll-snap-align:start}.chip small,.chip .cn{display:none}.chip.need::after,.chip.low::after{font-size:11px;font-weight:600;color:var(--mute)}.chip.need::after{content:'need'}.chip.low::after{content:'low';color:#b7791f}.chip.need,.chip.low{grid-template-columns:30px 22px auto auto}.chip .sw{width:22px;height:22px}}
 .modal{position:fixed;inset:0;background:#0008;display:none;place-items:center;padding:16px;z-index:10}
 .modal.on{display:grid}
 .mbox{background:var(--card);border-radius:16px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
@@ -256,6 +257,20 @@ tr.skip td{opacity:.55}
 #cv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #cellInfo button{min-height:32px;padding:0 10px;margin-inline-start:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .tlist button small{margin-inline-start:auto;color:var(--mute)}
+.mbox.big{width:min(640px,100%);height:min(88vh,900px)}
+.ifl{margin:10px 0;display:flex;flex-wrap:wrap}
+.ilist{display:grid;gap:4px}
+.irow{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:4px 6px;border-bottom:1px solid var(--line)}
+.irow .sw{width:28px;height:28px}
+.irow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg{min-height:40px;min-width:64px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.tg[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tg.lw[aria-pressed=true]{background:#b7791f;border-color:#b7791f;color:#fff}
+.imore{margin-top:14px;display:grid;gap:10px}.imore summary{cursor:pointer;font-weight:600;min-height:32px}.imore>*+*{margin-top:10px}
+.hv{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:13px;white-space:nowrap}
+.hv.have{background:var(--acc);border-color:var(--acc);color:var(--accink)}.hv.low{background:#b7791f;border-color:#b7791f;color:#fff}
+.chip.need{border-style:dashed}
+.shop{width:100%;border:0}.shop td{padding:6px 4px;border-bottom:1px solid var(--line)}
 #imgOut{max-width:100%;display:block;margin:0 auto;border:1px solid var(--line)}
 </style>
 <div class="modal" id="swapM" role="dialog" aria-modal="true" aria-labelledby="swapT"><div class="mbox">
@@ -278,6 +293,26 @@ tr.skip td{opacity:.55}
     </div>
   </div>
 </div>
+<div class="modal" id="invM" role="dialog" aria-modal="true" aria-labelledby="invT"><div class="mbox big">
+  <div class="mhead"><h3 id="invT">My threads</h3><button class="btn" data-close>Done</button></div>
+  <div class="mbody">
+    <p class="mute" id="invSum" style="margin:0 0 10px;font-size:14px"></p>
+    <input id="invQ" class="txt" placeholder="Search number or name" aria-label="Search threads">
+    <div class="seg ifl" role="group" aria-label="Show"><button data-f="all" aria-pressed="true">All</button><button data-f="have" aria-pressed="false">Have</button><button data-f="low" aria-pressed="false">Low</button><button data-f="need" aria-pressed="false">Don’t have</button></div>
+    <div class="ilist" id="invL"></div>
+    <details class="imore"><summary>More</summary>
+      <div class="btns"><button class="btn" id="invPat">Mark this pattern’s threads as owned</button></div>
+      <label class="f"><span>Add from a list of numbers</span><textarea id="invPaste" placeholder="310, 321, 666, 699, Blanc"></textarea></label>
+      <div class="btns"><button class="btn" id="invAdd">Add these</button></div>
+      <div class="btns"><button class="btn" id="invSave" hidden>Save as file</button><label class="btn" style="position:relative;display:inline-grid;place-items:center">Open file<input id="invOpenF" type="file" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Open a threads file"></label><button class="btn" id="invClear">Clear all</button></div>
+      <small class="mute" id="invMsg"></small>
+    </details>
+  </div>
+</div></div>
+<div class="modal" id="shopM" role="dialog" aria-modal="true" aria-labelledby="shopT"><div class="mbox">
+  <div class="mhead"><h3 id="shopT">Shopping list</h3><button class="btn" data-close>Close</button></div>
+  <div class="mbody"><div id="shopL"></div><div class="btns" style="margin-top:12px"><button class="btn pri" id="shopCopy">Copy list</button></div><small class="mute" id="shopMsg"></small></div>
+</div></div>
 <div class="modal" id="stM" role="dialog" aria-modal="true" aria-labelledby="stT"><div class="mbox">
   <div class="mhead"><h3 id="stT">Change stitch</h3><button class="btn" data-close>Close</button></div>
   <div class="mbody"><div class="tlist" id="stL"></div></div>
@@ -312,7 +347,7 @@ const opt={w:store.get('w',80),k:store.get('k',16),ct:store.get('ct',14),st:stor
 function samplePic(){const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');let g=x.createLinearGradient(0,0,0,240);g.addColorStop(0,'#2b3a78');g.addColorStop(.55,'#d9607a');g.addColorStop(1,'#ffc46b');x.fillStyle=g;x.fillRect(0,0,480,360);x.fillStyle='#fff3c4';x.beginPath();x.arc(300,200,52,0,7);x.fill();x.fillStyle='#5b3f6e';x.beginPath();x.moveTo(0,250);x.quadraticCurveTo(120,150,250,240);x.quadraticCurveTo(360,170,480,230);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#2f5d50';x.beginPath();x.moveTo(0,300);x.quadraticCurveTo(200,230,480,300);x.lineTo(480,360);x.lineTo(0,360);x.fill();x.fillStyle='#1b3b33';for(const[px,h]of[[80,90],[118,64],[400,80]]){x.beginPath();x.moveTo(px,300-h);x.lineTo(px-h*.32,300);x.lineTo(px+h*.32,300);x.fill()}return c}
 
 // ---- palette selection ----
-function buildPal(){const m=$('srcMsg');if(opt.src==='mine'){const want=new Set(opt.mine.split(/[\s,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean));const got=DMC.filter(t=>want.has(t.code.toLowerCase()));const found=new Set(got.map(t=>t.code.toLowerCase()));const miss=[...want].filter(t=>!found.has(t));PAL=got.length?got:DMC;m.textContent=got.length?`Using ${got.length} of your threads.`+(miss.length?` Not found: ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}`:''):'Type your DMC numbers to limit the colours. Using all DMC for now.'}else if(opt.src==='custom'){if(S.custom&&S.custom.length){PAL=S.custom.map(t=>mk(t[0],t[1],t[2]));m.textContent=`Using ${PAL.length} threads from your list.`}else{PAL=DMC;m.textContent='No list imported yet. Using all DMC for now.'}}else{PAL=DMC;m.textContent=''}$('mineBox').hidden=opt.src!=='mine';$('csvBox').hidden=opt.src!=='custom'}
+function buildPal(){const m=$('srcMsg');if(opt.src==='mine'){const got=DMC.filter(t=>INV[t.code]);PAL=got.length?got:DMC;m.textContent=got.length?`Using the ${got.length} threads you own.`:'Mark the threads you own in My threads to limit the colours. Using all DMC for now.'}else if(opt.src==='custom'){if(S.custom&&S.custom.length){PAL=S.custom.map(t=>mk(t[0],t[1],t[2]));m.textContent=`Using ${PAL.length} threads from your list.`}else{PAL=DMC;m.textContent='No list imported yet. Using all DMC for now.'}}else{PAL=DMC;m.textContent=''}$('mineBox').hidden=opt.src!=='mine';$('csvBox').hidden=opt.src!=='custom'}
 function parseCSV(text){const out=[];for(const line of text.split(/\r?\n/)){const c=line.split(/[,\t;]/).map(s=>s.trim().replace(/^"|"$/g,''));if(!c[0])continue;let hex=null,rest=[];const hi=c.findIndex((v,i)=>i>0&&/^#?[0-9a-f]{6}$/i.test(v));if(hi>0){hex=c[hi].replace('#','');rest=c.filter((_,i)=>i!==hi&&i>0)}else{const nums=c.map((v,i)=>i>0&&/^\d{1,3}$/.test(v)&&+v<256?i:-1).filter(i=>i>0);if(nums.length>=3){const[i1,i2,i3]=nums.slice(-3);hex=[c[i1],c[i2],c[i3]].map(v=>(+v).toString(16).padStart(2,'0')).join('');rest=c.filter((_,i)=>i>0&&![i1,i2,i3].includes(i))}}if(!hex)continue;out.push([c[0].slice(0,20),(rest[0]||'').slice(0,60),hex])}return out}
 
 // ---- pattern generation ----
@@ -388,8 +423,8 @@ function fit(){if(!S.res)return;const v=$('view');const vh=S.viewer?v.clientHeig
 
 // ---- key + stats ----
 function skeins(n){const cell=25.4/opt.ct*(opt.ct===28?2:1);const per=(2*Math.SQRT2+2)*cell*1.35;const skeinLen=8000*6/opt.st;return Math.max(1,Math.ceil(n*per/skeinLen))}
-function renderKey(){if(S.viewer)renderChips();const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
- const sk=skipped.map(o=>`<tr class="skip"><td></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}</td><td>${esc(o.t.name)} <small class="mute">(not stitched)</small></td><td class="n">${o.n.toLocaleString()}</td><td class="n">0</td><td><div class="acts"><button data-unskip="${esc(o.t.code)}">Stitch it</button></div></td></tr>`);
+function renderKey(){if(S.viewer)renderChips();const{th,skipped}=S.res;const rows=th.map((o,r)=>`<tr data-r="${r}" class="${S.sel===r?'sel':''}"><td><span class="sym">${esc(sym(o.sym))}</span></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}${o.from.length>1||o.from[0]!==o.t.code?` <small class="mute">(swapped)</small>`:''}</td><td>${esc(o.t.name)}</td><td class="n">${o.n.toLocaleString()}</td><td class="n">${skeins(o.n)}</td><td>${haveBtn(o.t.code)}</td><td><div class="acts"><button data-swap="${esc(o.from[0])}">Swap</button><button data-skip="${esc(o.from.join(','))}">Skip</button></div></td></tr>`);
+ const sk=skipped.map(o=>`<tr class="skip"><td></td><td><span class="sw" style="background:${o.t.hex}"></span></td><td class="code">${esc(o.t.code)}</td><td>${esc(o.t.name)} <small class="mute">(not stitched)</small></td><td class="n">${o.n.toLocaleString()}</td><td class="n">0</td><td></td><td><div class="acts"><button data-unskip="${esc(o.t.code)}">Stitch it</button></div></td></tr>`);
  $('key').innerHTML=rows.join('')+sk.join('');$('resetSw').hidden=!Object.keys(S.ov).length}
 function renderStats(){const{W,H,th}=S.res;const k=opt.ct===28?14:opt.ct;const n=th.reduce((s,o)=>s+o.n,0);const win=(W/k),hin=(H/k);$('stats').innerHTML=`<span><b>${W} × ${H}</b> stitches</span><span><b>${win.toFixed(1)} × ${hin.toFixed(1)} in</b> (${(win*2.54).toFixed(1)} × ${(hin*2.54).toFixed(1)} cm) on ${opt.ct===28?'28 over 2':opt.ct+' count'}</span><span><b>${th.length}</b> colours</span><span><b>${n.toLocaleString()}</b> stitches</span>`;if(document.activeElement!==$('hn'))$('hn').value=H;if(document.activeElement!==$('wn'))$('w').value=$('wn').value=W}
 
@@ -401,9 +436,9 @@ function listSwap(){const t=PAL.find(p=>p.code===swapCode)||DMC.find(p=>p.code==
 function keyCanvas(rows,scale=2){const rh=34,w=620,h=rh*(rows.length+1)+10;const c=document.createElement('canvas');c.width=w*scale;c.height=h*scale;const x=c.getContext('2d');x.scale(scale,scale);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#666';x.font='600 12px system-ui,sans-serif';x.textBaseline='middle';const hy=rh/2;x.fillText('Symbol',8,hy);x.fillText('DMC',100,hy);x.fillText('Name',170,hy);x.textAlign='right';x.fillText('Stitches',530,hy);x.fillText('Skeins',610,hy);
  rows.forEach((o,i)=>{const y=rh*(i+1);x.strokeStyle='#ddd';x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();const cy=y+rh/2;x.strokeStyle='#999';x.strokeRect(10,y+5,24,24);x.fillStyle='#111';x.textAlign='center';x.font='17px system-ui,"Segoe UI Symbol",sans-serif';glyph(x,sym(o.sym),22,y+17);x.fillStyle=o.t.hex;x.fillRect(44,y+5,40,24);x.strokeRect(44,y+5,40,24);x.fillStyle='#111';x.textAlign='left';x.font='800 14px system-ui,sans-serif';x.fillText(o.t.code,100,cy);x.font='14px system-ui,sans-serif';x.fillText(o.t.name.slice(0,40),170,cy);x.textAlign='right';x.fillText(o.n.toLocaleString(),530,cy);x.fillText(String(skeins(o.n)),610,cy)});return c}
 function fullImage(){const{W,H,th}=S.res;const cs=Math.max(8,Math.min(22,Math.floor(7000/Math.max(W,H))));const m=cs*1.8;const chart=document.createElement('canvas');chart.width=W*cs+m*2;chart.height=H*cs+m*2;const cx=chart.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,chart.width,chart.height);drawGrid(cx,{cs,mode:opt.bw?'bw':'chart',m,print:true,syms:true});const key=keyCanvas(th,Math.max(1,Math.min(3,chart.width/900)));const pad=30,title=60;const out=document.createElement('canvas');out.width=Math.max(chart.width,key.width)+pad*2;out.height=title+chart.height+key.height+pad*2;const o=out.getContext('2d');o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height);o.fillStyle='#111';o.font='800 28px system-ui,sans-serif';o.textBaseline='top';o.fillText(opt.name||'Pattern',pad,pad);o.font='15px system-ui,sans-serif';o.fillStyle='#555';o.fillText(`${W} × ${H} stitches · ${th.length} colours · ${opt.ct===28?'28 over 2':opt.ct+' count'}`,pad+4,pad+34);o.drawImage(chart,pad,pad+title);o.drawImage(key,pad,pad+title+chart.height+10);return out}
-let DL=null;if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d;if(d){$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false}}).catch(()=>{})}
+let DL=null;if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{DL=d;if(d){$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false;$('invSave').hidden=false}}).catch(()=>{})}
 else{// hosted on its own (e.g. GitHub Pages): ordinary browser downloads
- DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false}
+ DL={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return{status:'saved'}}};$('pdf').hidden=false;$('png').hidden=false;$('saveFile').hidden=false;$('invSave').hidden=false}
 const fname=ext=>(opt.name||'pattern').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,' ')+'.'+ext;
 async function save(data,ext){const note=$('saveNote');try{await DL.save({filename:fname(ext),data});note.textContent=DL&&!window.claude?'Downloaded.':'Saved.'}catch(e){note.textContent=e&&e.code==='declined'?'Save cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files. Use "Show chart image" or open the page in a browser.':'Could not save. Try "Show chart image" instead.'}}
 function loadPDF(){return window.jspdf?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
@@ -422,7 +457,7 @@ document.querySelectorAll('#file,[data-file]').forEach(i=>i.addEventListener('ch
 const view=$('view');['dragenter','dragover'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.add('over')}));['dragleave','drop'].forEach(ev=>view.addEventListener(ev,e=>{e.preventDefault();view.classList.remove('over')}));view.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
 const pair=(r,n,key,min,max)=>{const set=v=>{v=Math.max(min,Math.min(max,+v||min));opt[key]=v;$(r).value=v;$(n).value=v;store.set(key,v);regen()};$(r).addEventListener('input',e=>set(e.target.value));$(n).addEventListener('change',e=>set(e.target.value));$(r).value=opt[key];$(n).value=opt[key]};
 pair('w','wn','w',10,300);pair('k','kn','k',2,60);
-$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('pname').value=opt.name;
+$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('pname').value=opt.name;
 $('ct').addEventListener('change',e=>{opt.ct=+e.target.value;store.set('ct',opt.ct);renderStats();renderKey()});
 $('st').addEventListener('change',e=>{opt.st=+e.target.value;store.set('st',opt.st);renderKey()});
 $('clean').addEventListener('change',e=>{opt.clean=e.target.checked;store.set('clean',opt.clean);regen()});
@@ -430,7 +465,7 @@ $('dither').addEventListener('change',e=>{opt.dither=e.target.checked;store.set(
 $('bw').checked=opt.bw;$('bw').addEventListener('change',e=>{opt.bw=e.target.checked;store.set('bw',opt.bw)});
 $('pname').addEventListener('input',e=>{opt.name=e.target.value;store.set('name',opt.name);autosave()});
 $('src').addEventListener('change',e=>{opt.src=e.target.value;store.set('src',opt.src);buildPal();regen()});
-$('mine').addEventListener('input',e=>{opt.mine=e.target.value;store.set('mine',opt.mine);buildPal();regen()});
+
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{const l=parseCSV(t);if(!l.length){$('srcMsg').textContent='No threads found in that file. Each line needs a code and a colour.';return}S.custom=l;store.set('custom',l);buildPal();regen()})});
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(S.syms&&S.cs<10){S.cs=10}draw()}));
 const symT=$('symT');const symUI=()=>{symT.setAttribute('aria-pressed',S.syms);symT.textContent=S.syms?'Symbols on':'Symbols off'};symUI();symT.addEventListener('click',()=>{S.syms=!S.syms;store.set('syms',S.syms);symUI();if(S.syms&&S.cs<10){S.cs=10}draw()});
@@ -543,7 +578,7 @@ $('colB').addEventListener('click',()=>setColEdit(!S.colEdit));$('cDone').addEve
 const vwrap=document.querySelector('.vwrap'),vHome=vwrap.parentNode,vNext=vwrap.nextSibling;
 const V={mode:store.get('vmode','chart'),syms:store.get('vsyms',true)};
 function vInfoText(){const o=S.sel>=0&&S.res?S.res.th[S.sel]:null;$('vInfo').textContent=o?`${o.sym}  DMC ${o.t.code} ${o.t.name} · ${o.n.toLocaleString()} stitches`:'Tap a thread or a square to highlight it.'}
-function renderChips(){if(!S.res)return;$('vkey').innerHTML=S.res.th.map((o,r)=>`<button class="chip${S.sel===r?' on':''}" data-r="${r}" role="listitem"><span class="sym">${esc(sym(o.sym))}</span><span class="sw" style="background:${o.t.hex}"></span><span><b>${esc(o.t.code)}</b><small>${esc(o.t.name)}</small></span><span class="cn">${o.n.toLocaleString()}</span></button>`).join('')}
+function renderChips(){if(!S.res)return;$('vkey').innerHTML=S.res.th.map((o,r)=>`<button class="chip${S.sel===r?' on':''}${INV[o.t.code]==='low'?' low':INV[o.t.code]?'':' need'}" data-r="${r}" role="listitem"><span class="sym">${esc(sym(o.sym))}</span><span class="sw" style="background:${o.t.hex}"></span><span><b>${esc(o.t.code)}</b><small>${esc(o.t.name)}</small></span><span class="cn">${INV[o.t.code]==='low'?'Low · ':INV[o.t.code]?'':'Need · '}${o.n.toLocaleString()}</span></button>`).join('')}
 function vUI(){document.querySelectorAll('[data-vmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vmode===S.mode));$('vSym').setAttribute('aria-pressed',S.syms)}
 function openViewer(){if(S.viewer||!S.res)return;if(S.edit)setEdit(false);if(S.colEdit)setColEdit(false);S.viewer=true;S.saved={mode:S.mode,syms:S.syms};S.mode=V.mode;S.syms=V.syms;$('vName').textContent=opt.name||'Pattern';$('vcanvas').appendChild(vwrap);$('vpage').hidden=false;document.body.style.overflow='hidden';S.sel=-1;vUI();renderChips();vInfoText();requestAnimationFrame(()=>{fit();if(S.syms&&S.cs<10){S.cs=10;draw()}})}
 function closeViewer(){if(!S.viewer)return;S.viewer=false;V.mode=S.mode;V.syms=S.syms;store.set('vmode',V.mode);store.set('vsyms',V.syms);S.mode=S.saved.mode;S.syms=S.saved.syms;vHome.insertBefore(vwrap,vNext);$('vpage').hidden=true;document.body.style.overflow='';document.querySelectorAll('.seg button[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.mode===S.mode));symUI();S.sel=-1;renderKey();requestAnimationFrame(fit)}
@@ -557,6 +592,33 @@ $('vkey').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)r
 // a tapped square selects its thread; keep the key and info in step
 $('cv').addEventListener('click',()=>{if(!S.viewer)return;requestAnimationFrame(()=>{renderChips();const c=$('vkey').querySelector('.chip.on');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})})});
 
+// ---- My threads: the thread collection (have / running low), saved on this device ----
+let INV=store.get('inv',null);
+if(!INV){INV={};const want=new Set(String(opt.mine||'').split(/[\s,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean));DMC.forEach(t=>{if(want.has(t.code.toLowerCase()))INV[t.code]='have'});store.set('inv',INV)}
+const invSave=()=>{store.set('inv',INV);if(opt.src==='mine'){buildPal();regen()}};
+const haveBtn=c=>{const v=INV[c];return `<button class="hv ${v||''}" data-hv="${esc(c)}" aria-label="Thread ${esc(c)}: ${v==='low'?'running low':v?'have it':'need it'}. Tap to change">${v==='low'?'Low':v?'✓ Have':'Need'}</button>`};
+let IF='all';
+function invSum(){const n=Object.keys(INV).length,l=Object.values(INV).filter(v=>v==='low').length;$('invSum').textContent=n?`You have ${n} of ${DMC.length} DMC threads${l?`, ${l} running low`:''}. Tap Have or Low to mark them.`:'Tap Have next to each thread you own. Search by number or name.'}
+function invRow(t){const v=INV[t.code];return `<div class="irow" data-c="${esc(t.code)}"><span class="sw" style="background:${t.hex}"></span><span><b>${esc(t.code)}</b> ${esc(t.name)}</span><button class="tg" data-t="have" aria-pressed="${!!v}">Have</button><button class="tg lw" data-t="low" aria-pressed="${v==='low'}">Low</button></div>`}
+function invList(){const q=$('invQ').value.trim().toLowerCase();const l=DMC.filter(t=>{const v=INV[t.code];if(IF==='have'&&!v||IF==='low'&&v!=='low'||IF==='need'&&v)return false;return!q||t.code.toLowerCase().startsWith(q)||t.name.toLowerCase().includes(q)});
+ if(q)l.sort((a,b)=>(b.code.toLowerCase()===q)-(a.code.toLowerCase()===q));$('invL').innerHTML=l.map(invRow).join('')||'<p class="mute">No threads match.</p>';invSum()}
+function openInv(){$('invQ').value='';invList();$('invM').classList.add('on')}
+$('invOpen').addEventListener('click',openInv);
+document.querySelectorAll('.ifl button').forEach(b=>b.addEventListener('click',()=>{IF=b.dataset.f;document.querySelectorAll('.ifl button').forEach(x=>x.setAttribute('aria-pressed',x===b));invList()}));
+$('invQ').addEventListener('input',invList);
+$('invL').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const r=b.closest('.irow'),c=r.dataset.c,v=INV[c];if(b.dataset.t==='have'){if(v)delete INV[c];else INV[c]='have'}else{INV[c]=v==='low'?'have':'low'}r.outerHTML=invRow(DMC.find(t=>t.code===c));invSum();invSave();if(S.res)renderKey()});
+$('key').addEventListener('click',e=>{const b=e.target.closest('[data-hv]');if(!b)return;e.stopPropagation();const c=b.dataset.hv,v=INV[c];if(!v)INV[c]='have';else if(v==='have')INV[c]='low';else delete INV[c];invSave();renderKey()},true);
+$('invPat').addEventListener('click',()=>{if(!S.res)return;let n=0;S.res.th.forEach(o=>{if(!INV[o.t.code]&&DMC.some(t=>t.code===o.t.code)){INV[o.t.code]='have';n++}});invSave();invList();renderKey();$('invMsg').textContent=n?`Marked ${n} threads as owned.`:'You already have all of this pattern’s threads.'});
+$('invAdd').addEventListener('click',()=>{const want=new Set($('invPaste').value.split(/[\s,;]+/).map(t=>t.trim().toLowerCase()).filter(Boolean));let n=0;const miss=[];want.forEach(w=>{const t=DMC.find(t=>t.code.toLowerCase()===w);if(!t){miss.push(w);return}if(!INV[t.code]){INV[t.code]='have';n++}});invSave();invList();if(S.res)renderKey();$('invPaste').value='';$('invMsg').textContent=`Added ${n} threads.`+(miss.length?` Not found: ${miss.slice(0,8).join(', ')}${miss.length>8?'…':''}`:'')});
+$('invSave').addEventListener('click',()=>{if(DL)save(JSON.stringify({app:'StitchMaker',type:'threads',v:1,saved:Date.now(),inv:INV}),'threads.json').then(()=>{$('invMsg').textContent=$('saveNote').textContent})});
+$('invOpenF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(d.app!=='StitchMaker'||d.type!=='threads'||typeof d.inv!=='object')throw 0;const n={};for(const[c,v]of Object.entries(d.inv))if(DMC.some(t=>t.code===c))n[c]=v==='low'?'low':'have';INV=n;invSave();invList();if(S.res)renderKey();$('invMsg').textContent=`Opened ${Object.keys(n).length} threads.`}catch(_){$('invMsg').textContent='That file isn’t a StitchMaker threads file.'}})});
+$('invClear').addEventListener('click',e=>{const b=e.currentTarget;if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Tap again to clear';setTimeout(()=>{b.classList.remove('warn');b.textContent='Clear all'},3000);return}INV={};invSave();invList();if(S.res)renderKey();b.classList.remove('warn');b.textContent='Clear all'});
+// shopping list: threads the pattern uses that she doesn't have, plus ones running low
+function shopItems(){return S.res.th.filter(o=>INV[o.t.code]!=='have').map(o=>({o,low:INV[o.t.code]==='low',sk:skeins(o.n)}))}
+$('shopB').addEventListener('click',()=>{if(!S.res)return;const l=shopItems(),need=l.filter(x=>!x.low),low=l.filter(x=>x.low);const tbl=a=>`<table class="shop">${a.map(x=>`<tr><td><span class="sw" style="background:${x.o.t.hex}"></span></td><td><b>${esc(x.o.t.code)}</b> ${esc(x.o.t.name)}</td><td class="n">${x.sk} skein${x.sk>1?'s':''}</td></tr>`).join('')}</table>`;
+ $('shopL').innerHTML=!l.length?'<p>You have every thread for this pattern.</p>':(need.length?`<h4>Need (${need.length})</h4>${tbl(need)}`:'')+(low.length?`<h4>Running low (${low.length})</h4>${tbl(low)}`:'');$('shopCopy').hidden=!l.length;$('shopMsg').textContent='';$('shopM').classList.add('on')});
+$('shopCopy').addEventListener('click',async()=>{const l=shopItems();const line=x=>`DMC ${x.o.t.code} ${x.o.t.name}: ${x.sk} skein${x.sk>1?'s':''}`;const t=`${opt.name||'Pattern'}: threads to buy\n`+l.filter(x=>!x.low).map(line).join('\n')+(l.some(x=>x.low)?'\nRunning low:\n'+l.filter(x=>x.low).map(line).join('\n'):'');try{await navigator.clipboard.writeText(t);$('shopMsg').textContent='Copied.'}catch(_){$('shopMsg').textContent='Couldn’t copy here. Press and hold the list to select it instead.'}});
+
 // ---- saving and opening patterns ----
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function shrink(im,png){const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1600/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);return png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.9)}
@@ -565,7 +627,7 @@ function dec(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.lengt
 const OPTK=['w','h','autoH','k','ct','st','clean','dither','src','mine','bw'];
 function thumb(){const{W,H}=S.res,cs=Math.max(1,Math.floor(112/Math.max(W,H)));const c=document.createElement('canvas');c.width=W*cs;c.height=H*cs;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const{grid,th}=S.res;for(let i=0;i<grid.length;i++){const v=grid[i];if(v<0)continue;x.fillStyle=th[v].t.hex;x.fillRect((i%W)*cs,Math.floor(i/W)*cs,cs,cs)}return c.toDataURL('image/png')}
 function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip,snap:S.snap||null},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,edits:[...S.edits],base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
-function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('mine').value=opt.mine;$('bw').checked=opt.bw;$('pname').value=opt.name}
+function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('bw').checked=opt.bw;$('pname').value=opt.name}
 function restore(d,quiet){store.set('last',d&&d.id);if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
  S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.edits=new Map((d.edits||[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])).map(e=>[e[0],String(e[1])]));S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2]))),sig:sigOf()};if(S.edit)setEdit(false);applySwaps();fit();if(!quiet&&!S.viewer)view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
 // on-device list (IndexedDB)
