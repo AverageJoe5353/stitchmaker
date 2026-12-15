@@ -18,6 +18,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+.boot .page{visibility:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -721,7 +722,7 @@ $('shopB').addEventListener('click',()=>{if(!S.res)return;const l=shopItems(),ne
  $('shopL').innerHTML=!l.length?'<p>You have every thread for this pattern.</p>':(need.length?`<h4>Need (${need.length})</h4>${tbl(need)}`:'')+(low.length?`<h4>Running low (${low.length})</h4>${tbl(low)}`:'');$('shopCopy').hidden=!l.length;$('shopMsg').textContent='';$('shopM').classList.add('on')});
 $('shopCopy').addEventListener('click',async()=>{const l=shopItems();const line=x=>`DMC ${x.o.t.code} ${x.o.t.name}: ${x.sk} skein${x.sk>1?'s':''}`;const t=`${opt.name||'Pattern'}: threads to buy\n`+l.filter(x=>!x.low).map(line).join('\n')+(l.some(x=>x.low)?'\nRunning low:\n'+l.filter(x=>x.low).map(line).join('\n'):'');try{await navigator.clipboard.writeText(t);$('shopMsg').textContent='Copied.'}catch(_){$('shopMsg').textContent='Couldn’t copy here. Press and hold the list to select it instead.'}});
 
-// ---- pages: #patterns, #edit (default), #stitch, #threads ----
+// ---- pages: #patterns, #edit, #stitch, #threads. The app opens on #stitch when there is a saved pattern, otherwise #edit ----
 const PAGES=['patterns','edit','threads'];
 function route(){const h=(location.hash||'').slice(1),pg=PAGES.includes(h)?h:'edit';
  document.querySelectorAll('section.page').forEach(x=>{x.hidden=x.dataset.page!==pg&&!(pg==='edit'&&x.id==='pg-edit')});
@@ -746,8 +747,8 @@ const OPTK=['w','h','autoH','k','ct','st','clean','dither','src','mine','bw'];
 function thumb(){const{W,H}=S.res,cs=Math.max(1,Math.floor(112/Math.max(W,H)));const c=document.createElement('canvas');c.width=W*cs;c.height=H*cs;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const{grid,th}=S.res;for(let i=0;i<grid.length;i++){const v=grid[i];if(v<0)continue;x.fillStyle=th[v].t.hex;x.fillRect((i%W)*cs,Math.floor(i/W)*cs,cs,cs)}return c.toDataURL('image/png')}
 function snapshot(){const b=S.base,o={};OPTK.forEach(k=>o[k]=opt[k]);return{app:'StitchMaker',v:1,id:S.pid||newId(),name:(opt.name||'Pattern').slice(0,80),updated:Date.now(),img:S.imgData,place:{T:S.T,rot:S.rot,flip:S.flip,snap:S.snap||null},opt:o,custom:opt.src==='custom'?S.custom:null,ov:S.ov,edits:[...S.edits],base:{W:b.W,H:b.H,grid:enc(b.grid),ch:b.ch.map(t=>[t.code,t.name,t.hex])},thumb:thumb(),size:[S.res.W,S.res.H],colours:S.res.th.length}}
 function syncUI(){$('w').value=$('wn').value=opt.w;$('k').value=$('kn').value=opt.k;$('hn').value=opt.h;$('hAuto').checked=opt.autoH;$('ct').value=opt.ct;$('st').value=opt.st;$('clean').checked=opt.clean;$('dither').checked=opt.dither;$('src').value=opt.src;$('bw').checked=opt.bw;$('pname').value=opt.name}
-function restore(d,quiet){store.set('last',d&&d.id);if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
- S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.edits=new Map((d.edits||[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])).map(e=>[e[0],String(e[1])]));S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2]))),sig:sigOf()};if(S.edit)setEdit(false);applySwaps();fit();if(!quiet&&!S.viewer)view.scrollIntoView({block:'start',behavior:'smooth'})};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.'};im.src=d.img}
+function restore(d,quiet,done){store.set('last',d&&d.id);if(!d||d.app!=='StitchMaker'||!d.img||!d.base)throw new Error('bad');const im=new Image();im.onload=()=>{OPTK.forEach(k=>{if(d.opt&&k in d.opt){opt[k]=d.opt[k];store.set(k,opt[k])}});if(d.custom){S.custom=d.custom;store.set('custom',d.custom)}opt.name=String(d.name||'Pattern');store.set('name',opt.name);syncUI();buildPal();
+ S.img=im;S.imgData=d.img;S.sample=false;$('sampleNote').hidden=true;S.pid=d.id||newId();const p=d.place||{};S.snap=p.snap||null;S.snapSug=null;snapUI();S.T=p.T||null;S.rot=p.rot||0;S.flip=!!p.flip;S.ov=d.ov||{};store.set('ov',S.ov);const b=d.base;S.edits=new Map((d.edits||[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])).map(e=>[e[0],String(e[1])]));S.base={W:b.W,H:b.H,grid:dec(b.grid),ch:b.ch.map(t=>mk(String(t[0]),String(t[1]),String(t[2]))),sig:sigOf()};if(S.edit)setEdit(false);applySwaps();fit();if(!quiet&&!S.viewer)view.scrollIntoView({block:'start',behavior:'smooth'});if(done)done(true)};im.onerror=()=>{$('pmsg').textContent='That pattern’s picture could not be opened.';if(done)done(false)};im.src=d.img}
 // on-device list (IndexedDB)
 const DB={p:null,open(){return this.p||(this.p=new Promise((ok,no)=>{try{const r=indexedDB.open('stitchmaker',1);r.onupgradeneeded=()=>r.result.createObjectStore('patterns',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
  async run(mode,fn){const db=await this.open();return new Promise((ok,no)=>{const t=db.transaction('patterns',mode),r=fn(t.objectStore('patterns'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error)})},
@@ -758,11 +759,15 @@ async function listPatterns(){let l=[];try{l=await DB.all()}catch(e){$('plist').
  $('plist').innerHTML=l.length?l.map(p=>`<div class="pitem${p.id===S.pid?' cur':''}" data-id="${esc(p.id)}"><img alt="" src="${/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(p.thumb||'')?p.thumb:''}"><div><b>${esc(p.name)}</b><small>${p.size?esc(p.size[0]+' × '+p.size[1]):''}${p.colours?' · '+esc(p.colours)+' colours':''} · ${esc(when(p.updated))}</small></div><div class="acts"><button class="go" data-open="edit">Edit</button><button data-open="stitch">Stitch</button><button data-del>Delete</button></div></div>`).join(''):'<p class="pempty">No saved patterns yet. Choose a picture and it will appear here.</p>'}
 $('plist').addEventListener('click',async e=>{const it=e.target.closest('.pitem');if(!it)return;const id=it.dataset.id;const b=e.target.closest('button');
  if(b&&b.hasAttribute('data-del')){if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Tap again';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.textContent='Delete'}},3000);return}await DB.del(id);if(id===S.pid)S.pid=newId();listPatterns();return}
- const go=b?b.dataset.open:'edit';if(!go)return;if(id!==S.pid){try{restore(await DB.get(id),true)}catch(_){$('pmsg').textContent='That pattern could not be opened.';return}}location.hash=go});
+ const go=b?b.dataset.open:'edit';if(!go)return;if(id!==S.pid){try{restore(await DB.get(id),true,()=>{location.hash=go});return}catch(_){$('pmsg').textContent='That pattern could not be opened.';return}}location.hash=go});
 $('saveFile').addEventListener('click',()=>{if(!S.res||!DL)return;if(!S.imgData&&S.img)S.imgData=shrink(S.img,true);save(JSON.stringify(snapshot()),'stitchmaker.json')});
 $('openFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.id)d.id=newId();restore(d)}catch(_){$('pmsg').textContent='That file isn’t a StitchMaker pattern.'}})});
 listPatterns();
-(async()=>{try{const l=await DB.all();if(l.length){const last=store.get('last',null);const d=l.find(p=>p.id===last)||l.sort((a,b)=>b.updated-a.updated)[0];restore(d,true);setTimeout(route,300);return}}catch(_){}route()})();
+// opening the app lands on Stitch with the last pattern; a refresh stays on the current page
+(async()=>{const h0=location.hash,root=document.documentElement,nav=performance.getEntriesByType('navigation')[0],fresh=!h0||!nav||nav.type==='navigate';
+ root.classList.add('boot');const show=()=>root.classList.remove('boot');setTimeout(show,2000);
+ const start=ok=>{if(ok&&fresh&&location.hash===h0&&h0!=='#stitch')location.replace('#stitch');route();show()};
+ try{const l=await DB.all();if(l.length){const last=store.get('last',null);const d=l.find(p=>p.id===last)||l.sort((a,b)=>b.updated-a.updated)[0];restore(d,true,start);return}}catch(_){}start(false)})();
 
 buildPal();S.img=samplePic();S.ov={};generate();requestAnimationFrame(fit);
 }
